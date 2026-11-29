@@ -51,7 +51,7 @@ async function loadDashboard() {
     let replied = 0;
     
     inquiries.forEach(inq => {
-    const localStatus = localStorage.getItem(`inq_status_${inq.id}`);
+      const localStatus = localStorage.getItem(`inq_status_${inq.id}`);
       const currentStatus = localStatus || inq.status;
 
       if (currentStatus === 'Nuevo' || currentStatus === 'Pendiente de respuesta') pending++;
@@ -61,8 +61,12 @@ async function loadDashboard() {
     if(document.getElementById('dash-total-inq')) document.getElementById('dash-total-inq').innerText = total;
     if(document.getElementById('dash-pending')) document.getElementById('dash-pending').innerText = pending;
     if(document.getElementById('dash-replied')) document.getElementById('dash-replied').innerText = replied;
-   const followupRes = await fetch(`${API_BASE_URL}/api/followups`);
-    const followups = await followupRes.json();
+
+    const followupRes = await fetch(`${API_BASE_URL}/api/followups`);
+    let followups = await followupRes.json();
+      const localFollowups = JSON.parse(localStorage.getItem('local_new_followups') || '[]');
+    followups = [...localFollowups, ...followups];
+
     const followupContainer = document.getElementById('dash-followup-list');
     if (followupContainer) {
       followupContainer.innerHTML = "";
@@ -84,7 +88,8 @@ async function loadDashboard() {
         });
       }
     }
-         const activityContainer = document.getElementById('dash-activity-list');
+
+    const activityContainer = document.getElementById('dash-activity-list');
     if (activityContainer) {
       activityContainer.innerHTML = "";
       const recentInquiries = inquiries.slice(0, 3);
@@ -109,6 +114,7 @@ async function loadDashboard() {
 
   } catch(e) { console.error("加载工作台数据失败", e); }
 }
+
 document.body.addEventListener('click', (e) => {
   if (e.target.classList.contains('dash-followup-btn')) {
     loadClientDetail(e.target.getAttribute('data-client'));
@@ -312,7 +318,7 @@ function renderInquiryTable() {
   const statusFilter = document.getElementById('inquiryStatusFilter')?.value || 'all';
 
   const filtered = allInquiriesData.filter(inq => {
-     const localStatus = localStorage.getItem(`inq_status_${inq.id}`);
+    const localStatus = localStorage.getItem(`inq_status_${inq.id}`);
     const currentStatus = localStatus || inq.status;
 
     const matchSearch = inq.id.toLowerCase().includes(keyword) || inq.customerName.toLowerCase().includes(keyword) || (inq.product && inq.product.toLowerCase().includes(keyword));
@@ -353,11 +359,10 @@ function renderInquiryTable() {
 
 window.updateInquiryStatus = async function(id, newStatus) {
   try {
-     const targetInquiry = allInquiriesData.find(inq => inq.id === id);
-    if (targetInquiry) {
-      targetInquiry.status = newStatus;
-    }
- try {
+    const targetInquiry = allInquiriesData.find(inq => inq.id === id);
+    if (targetInquiry) targetInquiry.status = newStatus;
+
+    try {
       await fetch(`${API_BASE_URL}/api/inquiries/${id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus })
@@ -365,10 +370,10 @@ window.updateInquiryStatus = async function(id, newStatus) {
     } catch (e) {
       console.warn("Vercel 环境只读，使用前端状态缓存。");
     }
-     localStorage.setItem(`inq_status_${id}`, newStatus);
-      loadDashboard(); 
-    setTimeout(() => { renderInquiryTable(); }, 100);
 
+    localStorage.setItem(`inq_status_${id}`, newStatus);
+    loadDashboard(); 
+    setTimeout(() => { renderInquiryTable(); }, 100);
   } catch (e) { alert("网络错误"); }
 };
 
@@ -410,7 +415,12 @@ async function loadClients() {
     const inqRes = await fetch(`${API_BASE_URL}/api/inquiries`);
     const inquiries = await inqRes.json();
     const custRes = await fetch(`${API_BASE_URL}/api/customers`);
-    const customers = await custRes.json();
+    let customers = await custRes.json();
+
+    const localCustomers = JSON.parse(localStorage.getItem('local_new_customers') || '[]');
+    localCustomers.forEach(lc => {
+      if (!customers.find(c => c.name === lc.name)) customers.push(lc);
+    });
 
     const clientMap = {};
     inquiries.forEach(inq => {
@@ -452,9 +462,15 @@ async function loadClientDetail(clientName) {
   document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('view-client-detail')?.classList.add('active');
   
-  const res = await fetch(`${API_BASE_URL}/api/customers`);
-  const customers = await res.json();
-  const info = customers.find(c => c.name === clientName) || {};
+  let customers = [];
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/customers`);
+    customers = await res.json();
+  } catch(e) {}
+  
+  const localCustomers = JSON.parse(localStorage.getItem('local_new_customers') || '[]');
+  const localInfo = localCustomers.find(c => c.name === clientName);
+  let info = customers.find(c => c.name === clientName) || localInfo || {};
 
   if(document.getElementById('client-name')) document.getElementById('client-name').innerText = clientName;
   if(document.getElementById('client-avatar')) document.getElementById('client-avatar').innerText = clientName.charAt(0).toUpperCase();
@@ -482,7 +498,11 @@ async function loadFollowups(clientName) {
   const container = document.getElementById('client-followup-list');
   if (!container) return;
   const response = await fetch(`${API_BASE_URL}/api/followups`);
-  const allRecords = await response.json();
+  let allRecords = await response.json();
+  
+  const localFollowups = JSON.parse(localStorage.getItem('local_new_followups') || '[]');
+  allRecords = [...localFollowups, ...allRecords];
+
   const clientRecords = allRecords.filter(r => r.customerName === clientName);
   
   container.innerHTML = clientRecords.length === 0 ? "<p style='color: var(--text-muted);'>暂无跟进记录。</p>" : "";
@@ -505,13 +525,19 @@ window.submitFollowup = async function() {
     channel: document.getElementById('modal-channel')?.value || 'Email', note: note,
     nextDate: document.getElementById('modal-next-date')?.value || ''
   };
-  const response = await fetch(`${API_BASE_URL}/api/followups`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newRecord)
-  });
-  if (response.ok) {
-    if(document.getElementById('followup-modal')) document.getElementById('followup-modal').style.display = 'none';
-    loadFollowups(currentClientName); 
-  }
+  
+  const localFollowups = JSON.parse(localStorage.getItem('local_new_followups') || '[]');
+  localFollowups.push(newRecord);
+  localStorage.setItem('local_new_followups', JSON.stringify(localFollowups));
+
+  try {
+    await fetch(`${API_BASE_URL}/api/followups`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newRecord)
+    });
+  } catch (e) { console.warn("Vercel 只读环境，跟进记录已存至本地。"); }
+
+  if(document.getElementById('followup-modal')) document.getElementById('followup-modal').style.display = 'none';
+  loadFollowups(currentClientName); 
 };
 
 window.openCustomerModal = function() {
@@ -536,16 +562,21 @@ window.submitCustomer = async function() {
     status: document.getElementById('cust-status')?.value || 'Cliente potencial'
   };
 
+  const localCustomers = JSON.parse(localStorage.getItem('local_new_customers') || '[]');
+  if (!localCustomers.find(c => c.name === name)) {
+    localCustomers.push(newCustomer);
+    localStorage.setItem('local_new_customers', JSON.stringify(localCustomers));
+  }
+
   try {
-    const response = await fetch(`${API_BASE_URL}/api/customers`, {
+    await fetch(`${API_BASE_URL}/api/customers`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newCustomer)
     });
-    if (response.ok) {
-      if(document.getElementById('customer-modal')) document.getElementById('customer-modal').style.display = 'none';
-      alert("✅ 客户保存成功");
-      loadClients(); 
-    }
-  } catch (err) { alert("网络错误"); }
+  } catch (e) { console.warn("Vercel 只读环境，客户已存至本地。"); }
+
+  if(document.getElementById('customer-modal')) document.getElementById('customer-modal').style.display = 'none';
+  alert("✅ 客户创建成功（已保存至本地浏览器）");
+  loadClients(); 
 };
 let statusChartInstance = null;
 let trendChartInstance = null;
@@ -555,7 +586,10 @@ async function loadAnalytics() {
     const inqRes = await fetch(`${API_BASE_URL}/api/inquiries`);
     const inquiries = await inqRes.json();
     const custRes = await fetch(`${API_BASE_URL}/api/customers`);
-    const customers = await custRes.json();
+    let customers = await custRes.json();
+
+    const localCustomers = JSON.parse(localStorage.getItem('local_new_customers') || '[]');
+    localCustomers.forEach(lc => { if (!customers.find(c => c.name === lc.name)) customers.push(lc); });
 
     const totalInq = inquiries.length;
     const totalCust = customers.length;
@@ -654,19 +688,21 @@ window.submitFeedback = async function() {
   const content = document.getElementById('fb-content')?.value.trim();
   if (!content) return alert("请填写反馈内容！");
 
-  const newFeedback = { type, content, user: "当前用户" };
+  const newFeedback = { type, content, user: "当前用户", createdAt: new Date().toISOString().slice(0, 10), status: "待处理" };
+
+  const localFeedbacks = JSON.parse(localStorage.getItem('local_new_feedbacks') || '[]');
+  localFeedbacks.unshift(newFeedback);
+  localStorage.setItem('local_new_feedbacks', JSON.stringify(localFeedbacks));
 
   try {
-    const res = await fetch(`${API_BASE_URL}/api/feedback`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newFeedback)
+    await fetch(`${API_BASE_URL}/api/feedback`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newFeedback)
     });
-    if (res.ok) {
-      alert("✅ 感谢您的反馈！已成功提交。");
-      if(document.getElementById('fb-content')) document.getElementById('fb-content').value = "";
-      loadFeedbackList();
-    }
-  } catch (err) { alert("提交失败，请检查网络。"); }
+  } catch (err) { console.warn("Vercel 只读，反馈已存至本地。"); }
+
+  alert("✅ 感谢您的反馈！已成功提交。");
+  if(document.getElementById('fb-content')) document.getElementById('fb-content').value = "";
+  loadFeedbackList();
 };
 
 async function loadFeedbackList() {
@@ -675,7 +711,14 @@ async function loadFeedbackList() {
 
   try {
     const res = await fetch(`${API_BASE_URL}/api/feedback`);
-    const feedbacks = await res.json();
+    let feedbacks = await res.json();
+    
+    const localFeedbacks = JSON.parse(localStorage.getItem('local_new_feedbacks') || '[]');
+     localFeedbacks.forEach(lf => {
+      if (!feedbacks.find(f => f.content === lf.content && f.createdAt === lf.createdAt)) {
+        feedbacks.unshift(lf);
+      }
+    });
 
     container.innerHTML = feedbacks.length === 0 ? "<p style='color: var(--text-muted);'>暂无反馈记录。</p>" : "";
 
@@ -694,7 +737,7 @@ async function loadFeedbackList() {
 
       const actionBtn = isResolved 
         ? '' 
-        : `<button class="btn btn-secondary" onclick="resolveFeedback('${fb.id}')" style="padding: 4px 10px; font-size: 12px; margin-top: 12px;">标记已解决</button>`;
+        : `<button class="btn btn-secondary" onclick="resolveFeedback('${fb.id || fb.content}')" style="padding: 4px 10px; font-size: 12px; margin-top: 12px;">标记已解决</button>`;
 
       container.innerHTML += `
         <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
@@ -748,7 +791,10 @@ window.exportInquiriesCSV = async function() {
     let csvContent = headers.join(",") + "\n";
     
     inquiries.forEach(inq => {
-      const row = [inq.id, `"${inq.customerName || ''}"`, `"${inq.product || ''}"`, `"${inq.quantity || ''}"`, `"${inq.deadline || ''}"`, `"${inq.status || ''}"`, inq.createdAt];
+      const localStatus = localStorage.getItem(`inq_status_${inq.id}`);
+      const currentStatus = localStatus || inq.status;
+
+      const row = [inq.id, `"${inq.customerName || ''}"`, `"${inq.product || ''}"`, `"${inq.quantity || ''}"`, `"${inq.deadline || ''}"`, `"${currentStatus || ''}"`, inq.createdAt];
       csvContent += row.join(",") + "\n";
     });
     downloadCSV(csvContent, `询盘记录_Inquiries_${new Date().toISOString().slice(0,10)}.csv`);
@@ -758,7 +804,11 @@ window.exportInquiriesCSV = async function() {
 window.exportClientsCSV = async function() {
   try {
     const res = await fetch(`${API_BASE_URL}/api/customers`);
-    const customers = await res.json();
+    let customers = await res.json();
+    
+    const localCustomers = JSON.parse(localStorage.getItem('local_new_customers') || '[]');
+    localCustomers.forEach(lc => { if (!customers.find(c => c.name === lc.name)) customers.push(lc); });
+
     const headers = ["客户名称 / Nombre", "公司 / Empresa", "国家 / País", "邮箱 / Correo", "电话 / Teléfono", "状态 / Estado", "备注 / Notas"];
     let csvContent = headers.join(",") + "\n";
     
@@ -774,7 +824,11 @@ window.exportFollowupsCSV = async function() {
   if (!currentClientName) return alert("请先进入某个客户的档案页。");
   try {
     const res = await fetch(`${API_BASE_URL}/api/followups`);
-    const allRecords = await res.json();
+    let allRecords = await res.json();
+    
+    const localFollowups = JSON.parse(localStorage.getItem('local_new_followups') || '[]');
+    allRecords = [...localFollowups, ...allRecords];
+
     const records = allRecords.filter(r => r.customerName === currentClientName);
     if (records.length === 0) return alert("该客户暂无跟进记录。");
 
