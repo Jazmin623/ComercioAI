@@ -189,9 +189,13 @@ app.patch('/api/feedback/:id', (req, res) => {
     });
   });
 });
-app.listen(3000, () => {
-  console.log("🚀 后端服务器已启动: http://localhost:3000");
-});
+if (process.env.NODE_ENV !== 'production') {
+  app.listen(3000, () => {
+    console.log("🚀 本地后端服务器已启动: http://localhost:3000");
+  });
+}
+
+module.exports = app;
 app.patch('/api/inquiries/:id', (req, res) => {
   const id = req.params.id;
   const newStatus = req.body.status;
