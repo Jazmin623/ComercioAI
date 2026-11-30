@@ -547,11 +547,11 @@ document.body.addEventListener('click', async (e) => {
     const clientName = e.target.getAttribute('data-client');
     if (confirm(`⚠️ 确定要删除客户 "${clientName}" 吗？`)) {
       try {
-       const res = await fetch(`${API_BASE_URL}/api/customers/${clientName}`, { method: 'DELETE' }); 
+        const res = await fetch(`${API_BASE_URL}/api/customers/${encodeURIComponent(clientName)}`, { method: 'DELETE' });
         if (res.ok) {
           alert("✅ 删除成功");
-          loadClients();
-  } else {
+          loadClients(); 
+        } else {
           alert("删除失败，请检查后端");
         }
       } catch (err) {
@@ -560,7 +560,7 @@ document.body.addEventListener('click', async (e) => {
     }
   }
 });
- let statusChartInstance = null;
+let statusChartInstance = null;
 let trendChartInstance = null;
 
 async function loadAnalytics() {
@@ -660,7 +660,7 @@ window.addEventListener('resize', () => {
   if (statusChartInstance) statusChartInstance.resize();
   if (trendChartInstance) trendChartInstance.resize();
 });
- window.submitFeedback = async function() {
+window.submitFeedback = async function() {
   alert("✅ 感谢您的反馈！(数据库版暂未开放反馈提交，但已收到您的支持)"); 
   if(document.getElementById('fb-content')) document.getElementById('fb-content').value = "";
 };
