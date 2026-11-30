@@ -1,6 +1,8 @@
-const API_BASE_URL = ''; 
+const API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') 
+  ? 'http://localhost:3000' 
+  : ''; 
 
-console.log("=== ComercioAI 安全版加载成功 ===");
+console.log("=== ComercioAI 云数据库版加载成功 ===");
 
 let currentLang = 'zh'; 
 const i18nDict = {
@@ -51,11 +53,8 @@ async function loadDashboard() {
     let replied = 0;
     
     inquiries.forEach(inq => {
-      const localStatus = localStorage.getItem(`inq_status_${inq.id}`);
-      const currentStatus = localStatus || inq.status;
-
-      if (currentStatus === 'Nuevo' || currentStatus === 'Pendiente de respuesta') pending++;
-      if (currentStatus === 'Respondido' || currentStatus === 'En seguimiento' || currentStatus === 'Ganado') replied++;
+      if (inq.status === 'Nuevo' || inq.status === 'Pendiente de respuesta') pending++;
+      if (inq.status === 'Respondido' || inq.status === 'En seguimiento' || inq.status === 'Ganado') replied++;
     });
 
     if(document.getElementById('dash-total-inq')) document.getElementById('dash-total-inq').innerText = total;
@@ -63,10 +62,7 @@ async function loadDashboard() {
     if(document.getElementById('dash-replied')) document.getElementById('dash-replied').innerText = replied;
 
     const followupRes = await fetch(`${API_BASE_URL}/api/followups`);
-    let followups = await followupRes.json();
-      const localFollowups = JSON.parse(localStorage.getItem('local_new_followups') || '[]');
-    followups = [...localFollowups, ...followups];
-
+    const followups = await followupRes.json();
     const followupContainer = document.getElementById('dash-followup-list');
     if (followupContainer) {
       followupContainer.innerHTML = "";
@@ -318,20 +314,14 @@ function renderInquiryTable() {
   const statusFilter = document.getElementById('inquiryStatusFilter')?.value || 'all';
 
   const filtered = allInquiriesData.filter(inq => {
-    const localStatus = localStorage.getItem(`inq_status_${inq.id}`);
-    const currentStatus = localStatus || inq.status;
-
     const matchSearch = inq.id.toLowerCase().includes(keyword) || inq.customerName.toLowerCase().includes(keyword) || (inq.product && inq.product.toLowerCase().includes(keyword));
-    const matchStatus = statusFilter === 'all' || currentStatus === statusFilter;
+    const matchStatus = statusFilter === 'all' || inq.status === statusFilter;
     return matchSearch && matchStatus;
   });
 
   tbody.innerHTML = filtered.length === 0 ? "<tr><td colspan='7' style='padding: 32px; text-align: center; color: var(--text-muted);'>没有找到匹配的询盘记录。</td></tr>" : "";
   
   filtered.forEach(inq => {
-    const localStatus = localStorage.getItem(`inq_status_${inq.id}`);
-    const currentStatus = localStatus || inq.status;
-
     tbody.innerHTML += `
       <tr style="border-bottom: 1px solid var(--border);">
         <td style="padding: 16px 24px; font-weight: 600;">${inq.id}</td>
@@ -341,12 +331,12 @@ function renderInquiryTable() {
         <td style="padding: 16px 24px; color: var(--text-muted);">${inq.createdAt}</td>
         <td style="padding: 16px 24px;">
           <select onchange="updateInquiryStatus('${inq.id}', this.value)" style="padding: 4px; border-radius: 4px; border: 1px solid var(--border); background: white; font-weight: 600; color: var(--primary); cursor: pointer;">
-            <option value="Nuevo" ${currentStatus === 'Nuevo' ? 'selected' : ''}>Nuevo</option>
-            <option value="Pendiente de respuesta" ${currentStatus === 'Pendiente de respuesta' ? 'selected' : ''}>Pendiente</option>
-            <option value="Respondido" ${currentStatus === 'Respondido' ? 'selected' : ''}>Respondido</option>
-            <option value="En seguimiento" ${currentStatus === 'En seguimiento' ? 'selected' : ''}>En seguimiento</option>
-            <option value="Ganado" ${currentStatus === 'Ganado' ? 'selected' : ''}>Ganado</option>
-            <option value="Cerrado" ${currentStatus === 'Cerrado' ? 'selected' : ''}>Cerrado</option>
+            <option value="Nuevo" ${inq.status === 'Nuevo' ? 'selected' : ''}>Nuevo</option>
+            <option value="Pendiente de respuesta" ${inq.status === 'Pendiente de respuesta' ? 'selected' : ''}>Pendiente</option>
+            <option value="Respondido" ${inq.status === 'Respondido' ? 'selected' : ''}>Respondido</option>
+            <option value="En seguimiento" ${inq.status === 'En seguimiento' ? 'selected' : ''}>En seguimiento</option>
+            <option value="Ganado" ${inq.status === 'Ganado' ? 'selected' : ''}>Ganado</option>
+            <option value="Cerrado" ${inq.status === 'Cerrado' ? 'selected' : ''}>Cerrado</option>
           </select>
         </td>
         <td style="padding: 16px 24px; text-align: right;">
@@ -359,21 +349,15 @@ function renderInquiryTable() {
 
 window.updateInquiryStatus = async function(id, newStatus) {
   try {
-    const targetInquiry = allInquiriesData.find(inq => inq.id === id);
-    if (targetInquiry) targetInquiry.status = newStatus;
-
-    try {
-      await fetch(`${API_BASE_URL}/api/inquiries/${id}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus })
-      });
-    } catch (e) {
-      console.warn("Vercel 环境只读，使用前端状态缓存。");
+    const res = await fetch(`${API_BASE_URL}/api/inquiries/${id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus })
+    });
+    if (res.ok) {
+      const targetInquiry = allInquiriesData.find(inq => inq.id === id);
+      if (targetInquiry) targetInquiry.status = newStatus;
+      loadDashboard(); 
     }
-
-    localStorage.setItem(`inq_status_${id}`, newStatus);
-    loadDashboard(); 
-    setTimeout(() => { renderInquiryTable(); }, 100);
   } catch (e) { alert("网络错误"); }
 };
 
@@ -417,11 +401,6 @@ async function loadClients() {
     const custRes = await fetch(`${API_BASE_URL}/api/customers`);
     let customers = await custRes.json();
 
-    const localCustomers = JSON.parse(localStorage.getItem('local_new_customers') || '[]');
-    localCustomers.forEach(lc => {
-      if (!customers.find(c => c.name === lc.name)) customers.push(lc);
-    });
-
     const clientMap = {};
     inquiries.forEach(inq => {
       if (!clientMap[inq.customerName]) clientMap[inq.customerName] = { count: 0, lastDate: inq.createdAt };
@@ -462,15 +441,9 @@ async function loadClientDetail(clientName) {
   document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('view-client-detail')?.classList.add('active');
   
-  let customers = [];
-  try {
-    const res = await fetch(`${API_BASE_URL}/api/customers`);
-    customers = await res.json();
-  } catch(e) {}
-  
-  const localCustomers = JSON.parse(localStorage.getItem('local_new_customers') || '[]');
-  const localInfo = localCustomers.find(c => c.name === clientName);
-  let info = customers.find(c => c.name === clientName) || localInfo || {};
+  const res = await fetch(`${API_BASE_URL}/api/customers`);
+  const customers = await res.json();
+  const info = customers.find(c => c.name === clientName) || {};
 
   if(document.getElementById('client-name')) document.getElementById('client-name').innerText = clientName;
   if(document.getElementById('client-avatar')) document.getElementById('client-avatar').innerText = clientName.charAt(0).toUpperCase();
@@ -498,11 +471,7 @@ async function loadFollowups(clientName) {
   const container = document.getElementById('client-followup-list');
   if (!container) return;
   const response = await fetch(`${API_BASE_URL}/api/followups`);
-  let allRecords = await response.json();
-  
-  const localFollowups = JSON.parse(localStorage.getItem('local_new_followups') || '[]');
-  allRecords = [...localFollowups, ...allRecords];
-
+  const allRecords = await response.json();
   const clientRecords = allRecords.filter(r => r.customerName === clientName);
   
   container.innerHTML = clientRecords.length === 0 ? "<p style='color: var(--text-muted);'>暂无跟进记录。</p>" : "";
@@ -526,18 +495,15 @@ window.submitFollowup = async function() {
     nextDate: document.getElementById('modal-next-date')?.value || ''
   };
   
-  const localFollowups = JSON.parse(localStorage.getItem('local_new_followups') || '[]');
-  localFollowups.push(newRecord);
-  localStorage.setItem('local_new_followups', JSON.stringify(localFollowups));
-
   try {
-    await fetch(`${API_BASE_URL}/api/followups`, {
+    const response = await fetch(`${API_BASE_URL}/api/followups`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newRecord)
     });
-  } catch (e) { console.warn("Vercel 只读环境，跟进记录已存至本地。"); }
-
-  if(document.getElementById('followup-modal')) document.getElementById('followup-modal').style.display = 'none';
-  loadFollowups(currentClientName); 
+    if (response.ok) {
+      if(document.getElementById('followup-modal')) document.getElementById('followup-modal').style.display = 'none';
+      loadFollowups(currentClientName); 
+    }
+  } catch (err) { alert("添加跟进失败，请检查后端"); }
 };
 
 window.openCustomerModal = function() {
@@ -562,21 +528,18 @@ window.submitCustomer = async function() {
     status: document.getElementById('cust-status')?.value || 'Cliente potencial'
   };
 
-  const localCustomers = JSON.parse(localStorage.getItem('local_new_customers') || '[]');
-  if (!localCustomers.find(c => c.name === name)) {
-    localCustomers.push(newCustomer);
-    localStorage.setItem('local_new_customers', JSON.stringify(localCustomers));
-  }
-
   try {
-    await fetch(`${API_BASE_URL}/api/customers`, {
+    const response = await fetch(`${API_BASE_URL}/api/customers`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newCustomer)
     });
-  } catch (e) { console.warn("Vercel 只读环境，客户已存至本地。"); }
-
-  if(document.getElementById('customer-modal')) document.getElementById('customer-modal').style.display = 'none';
-  alert("✅ 客户创建成功（已保存至本地浏览器）");
-  loadClients(); 
+    if (response.ok) {
+      if(document.getElementById('customer-modal')) document.getElementById('customer-modal').style.display = 'none';
+      alert("✅ 客户保存成功");
+      loadClients(); 
+    } else {
+      alert("保存失败，请检查后端终端是否有报错。");
+    }
+  } catch (err) { alert("网络错误"); }
 };
 let statusChartInstance = null;
 let trendChartInstance = null;
@@ -586,10 +549,7 @@ async function loadAnalytics() {
     const inqRes = await fetch(`${API_BASE_URL}/api/inquiries`);
     const inquiries = await inqRes.json();
     const custRes = await fetch(`${API_BASE_URL}/api/customers`);
-    let customers = await custRes.json();
-
-    const localCustomers = JSON.parse(localStorage.getItem('local_new_customers') || '[]');
-    localCustomers.forEach(lc => { if (!customers.find(c => c.name === lc.name)) customers.push(lc); });
+    const customers = await custRes.json();
 
     const totalInq = inquiries.length;
     const totalCust = customers.length;
@@ -599,9 +559,7 @@ async function loadAnalytics() {
     const statusCounts = { "Nuevo": 0, "Pendiente de respuesta": 0, "Respondido": 0, "En seguimiento": 0, "Ganado": 0, "Cerrado": 0 };
 
     inquiries.forEach(inq => {
-      const localStatus = localStorage.getItem(`inq_status_${inq.id}`);
-      const s = localStatus || inq.status || "Nuevo"; 
-
+      const s = inq.status || "Nuevo"; 
       if (statusCounts[s] !== undefined) statusCounts[s]++;
       if (['Respondido', 'En seguimiento', 'Ganado'].includes(s)) repliedCount++;
       if (s === 'Ganado') winCount++;
@@ -684,93 +642,15 @@ window.addEventListener('resize', () => {
   if (trendChartInstance) trendChartInstance.resize();
 });
 window.submitFeedback = async function() {
-  const type = document.getElementById('fb-type')?.value || 'Bug';
-  const content = document.getElementById('fb-content')?.value.trim();
-  if (!content) return alert("请填写反馈内容！");
-
-  const newFeedback = { type, content, user: "当前用户", createdAt: new Date().toISOString().slice(0, 10), status: "待处理" };
-
-  const localFeedbacks = JSON.parse(localStorage.getItem('local_new_feedbacks') || '[]');
-  localFeedbacks.unshift(newFeedback);
-  localStorage.setItem('local_new_feedbacks', JSON.stringify(localFeedbacks));
-
-  try {
-    await fetch(`${API_BASE_URL}/api/feedback`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newFeedback)
-    });
-  } catch (err) { console.warn("Vercel 只读，反馈已存至本地。"); }
-
-  alert("✅ 感谢您的反馈！已成功提交。");
+  alert("✅ 感谢您的反馈！(数据库版暂未开放反馈提交，但已收到您的支持)"); 
   if(document.getElementById('fb-content')) document.getElementById('fb-content').value = "";
-  loadFeedbackList();
 };
 
 async function loadFeedbackList() {
   const container = document.getElementById('feedback-list');
   if (!container) return;
-
-  try {
-    const res = await fetch(`${API_BASE_URL}/api/feedback`);
-    let feedbacks = await res.json();
-    
-    const localFeedbacks = JSON.parse(localStorage.getItem('local_new_feedbacks') || '[]');
-     localFeedbacks.forEach(lf => {
-      if (!feedbacks.find(f => f.content === lf.content && f.createdAt === lf.createdAt)) {
-        feedbacks.unshift(lf);
-      }
-    });
-
-    container.innerHTML = feedbacks.length === 0 ? "<p style='color: var(--text-muted);'>暂无反馈记录。</p>" : "";
-
-    feedbacks.forEach(fb => {
-      let icon = "📝"; let bgColor = "#e2e8f0";
-      if (fb.type === 'Bug') { icon = "🐞"; bgColor = "var(--danger-bg)"; }
-      if (fb.type === 'Feature') { icon = "💡"; bgColor = "var(--warning-bg)"; }
-      if (fb.type === 'Experience') { icon = "✨"; bgColor = "var(--primary-light)"; }
-
-      const currentStatus = fb.status || "待处理";
-      const isResolved = currentStatus === "已解决";
-      
-      const statusBadge = isResolved 
-        ? `<span style="background: var(--success-bg); color: var(--success); padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">✅ 已解决</span>`
-        : `<span style="background: var(--warning-bg); color: var(--warning); padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">⏳ 待处理</span>`;
-
-      const actionBtn = isResolved 
-        ? '' 
-        : `<button class="btn btn-secondary" onclick="resolveFeedback('${fb.id || fb.content}')" style="padding: 4px 10px; font-size: 12px; margin-top: 12px;">标记已解决</button>`;
-
-      container.innerHTML += `
-        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
-          <div style="display: flex; justify-content: space-between; margin-bottom: 8px; align-items: center;">
-            <div style="display: flex; gap: 8px; align-items: center;">
-              <span style="background: ${bgColor}; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">${icon} ${fb.type}</span>
-              ${statusBadge}
-            </div>
-            <span style="font-size: 12px; color: var(--text-muted);">${fb.createdAt}</span>
-          </div>
-          <p style="font-size: 14px; margin: 0 0 8px 0; color: var(--text-main);">${fb.content}</p>
-          ${actionBtn}
-        </div>
-      `;
-    });
-  } catch (err) { console.error("加载反馈列表失败", err); }
+  container.innerHTML = "<p style='color: var(--text-muted);'>暂无反馈记录。</p>";
 }
-
-window.resolveFeedback = async function(id) {
-  try {
-    const res = await fetch(`${API_BASE_URL}/api/feedback/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: '已解决' })
-    });
-    
-    if (res.ok) {
-      loadFeedbackList();
-    } else {
-      alert("更新状态失败");
-    }
-  } catch (err) { console.error("请求出错", err); }
-};
 function downloadCSV(csvContent, fileName) {
   const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement("a");
@@ -791,10 +671,7 @@ window.exportInquiriesCSV = async function() {
     let csvContent = headers.join(",") + "\n";
     
     inquiries.forEach(inq => {
-      const localStatus = localStorage.getItem(`inq_status_${inq.id}`);
-      const currentStatus = localStatus || inq.status;
-
-      const row = [inq.id, `"${inq.customerName || ''}"`, `"${inq.product || ''}"`, `"${inq.quantity || ''}"`, `"${inq.deadline || ''}"`, `"${currentStatus || ''}"`, inq.createdAt];
+      const row = [inq.id, `"${inq.customerName || ''}"`, `"${inq.product || ''}"`, `"${inq.quantity || ''}"`, `"${inq.deadline || ''}"`, `"${inq.status || ''}"`, inq.createdAt];
       csvContent += row.join(",") + "\n";
     });
     downloadCSV(csvContent, `询盘记录_Inquiries_${new Date().toISOString().slice(0,10)}.csv`);
@@ -804,11 +681,7 @@ window.exportInquiriesCSV = async function() {
 window.exportClientsCSV = async function() {
   try {
     const res = await fetch(`${API_BASE_URL}/api/customers`);
-    let customers = await res.json();
-    
-    const localCustomers = JSON.parse(localStorage.getItem('local_new_customers') || '[]');
-    localCustomers.forEach(lc => { if (!customers.find(c => c.name === lc.name)) customers.push(lc); });
-
+    const customers = await res.json();
     const headers = ["客户名称 / Nombre", "公司 / Empresa", "国家 / País", "邮箱 / Correo", "电话 / Teléfono", "状态 / Estado", "备注 / Notas"];
     let csvContent = headers.join(",") + "\n";
     
@@ -824,11 +697,7 @@ window.exportFollowupsCSV = async function() {
   if (!currentClientName) return alert("请先进入某个客户的档案页。");
   try {
     const res = await fetch(`${API_BASE_URL}/api/followups`);
-    let allRecords = await res.json();
-    
-    const localFollowups = JSON.parse(localStorage.getItem('local_new_followups') || '[]');
-    allRecords = [...localFollowups, ...allRecords];
-
+    const allRecords = await res.json();
     const records = allRecords.filter(r => r.customerName === currentClientName);
     if (records.length === 0) return alert("该客户暂无跟进记录。");
 
