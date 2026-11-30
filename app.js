@@ -547,7 +547,7 @@ document.body.addEventListener('click', async (e) => {
     const clientName = e.target.getAttribute('data-client');
     if (confirm(`⚠️ 确定要删除客户 "${clientName}" 吗？`)) {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/customers/${clientName}`, { method: 'DELETE' });
+       const res = await fetch(`${API_BASE_URL}/api/customers/${clientName}`, { method: 'DELETE' }); 
         if (res.ok) {
           alert("✅ 删除成功");
           loadClients();
