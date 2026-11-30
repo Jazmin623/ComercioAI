@@ -6,9 +6,8 @@ const { Pool } = require('pg');
 const app = express();
 app.use(cors());
 app.use(express.json());
-const DB_URL = process.env.DATABASE_URL || 'postgresql://neondb_owner:xxxxxx@ep-xxxx...'; 
+const DB_URL = process.env.DATABASE_URL || 'postgresql://neondb_owner:npg_DtrwmGAn85Ey@ep-withered-term-bdahqc1p-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
 const pool = new Pool({ connectionString: DB_URL });
-
 const API_KEY = process.env.API_KEY || 'sk-你的真实Key填在这里'; 
 async function initDB() {
   try {
@@ -146,6 +145,15 @@ app.post('/api/customers', async (req, res) => {
     );
     res.json({ message: "客户保存成功" });
   } catch (err) { console.error("保存客户失败:", err); res.status(500).json({ error: "保存失败" }); }
+});
+app.delete('/api/customers/:name', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM customers WHERE name = $1', [req.params.name]);
+    res.json({ message: "删除成功" });
+  } catch (err) { 
+    console.error("删除客户失败:", err); 
+    res.status(500).json({ error: "删除失败" }); 
+  }
 });
 app.get('/api/followups', async (req, res) => {
   try {

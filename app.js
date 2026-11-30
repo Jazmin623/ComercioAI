@@ -422,7 +422,8 @@ async function loadClients() {
           <td style="padding: 16px 24px;">${stats.count} 条</td>
           <td style="padding: 16px 24px; color: var(--text-muted);">${stats.lastDate}</td>
           <td style="padding: 16px 24px; text-align: right;">
-            <button class="btn btn-secondary view-client-btn" data-client="${cust.name}" style="padding: 4px 10px; font-size: 12px;">查看档案</button>
+            <button class="btn btn-secondary view-client-btn" data-client="${cust.name}" style="padding: 4px 10px; font-size: 12px; margin-right: 4px;">查看档案</button>
+            <button class="btn btn-secondary delete-client-btn" data-client="${cust.name}" style="padding: 4px 10px; font-size: 12px; color: var(--danger); border-color: var(--danger);">删除</button>
           </td>
         </tr>`;
     });
@@ -541,7 +542,25 @@ window.submitCustomer = async function() {
     }
   } catch (err) { alert("网络错误"); }
 };
-let statusChartInstance = null;
+document.body.addEventListener('click', async (e) => {
+  if (e.target.classList.contains('delete-client-btn')) {
+    const clientName = e.target.getAttribute('data-client');
+    if (confirm(`⚠️ 确定要删除客户 "${clientName}" 吗？`)) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/customers/${clientName}`, { method: 'DELETE' });
+        if (res.ok) {
+          alert("✅ 删除成功");
+          loadClients();
+  } else {
+          alert("删除失败，请检查后端");
+        }
+      } catch (err) {
+        alert("网络错误");
+      }
+    }
+  }
+});
+ let statusChartInstance = null;
 let trendChartInstance = null;
 
 async function loadAnalytics() {
@@ -641,7 +660,7 @@ window.addEventListener('resize', () => {
   if (statusChartInstance) statusChartInstance.resize();
   if (trendChartInstance) trendChartInstance.resize();
 });
-window.submitFeedback = async function() {
+ window.submitFeedback = async function() {
   alert("✅ 感谢您的反馈！(数据库版暂未开放反馈提交，但已收到您的支持)"); 
   if(document.getElementById('fb-content')) document.getElementById('fb-content').value = "";
 };
