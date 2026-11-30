@@ -661,15 +661,84 @@ window.addEventListener('resize', () => {
   if (trendChartInstance) trendChartInstance.resize();
 });
 window.submitFeedback = async function() {
-  alert("✅ 感谢您的反馈！(数据库版暂未开放反馈提交，但已收到您的支持)"); 
-  if(document.getElementById('fb-content')) document.getElementById('fb-content').value = "";
+  const type = document.getElementById('fb-type')?.value || 'Bug';
+  const content = document.getElementById('fb-content')?.value.trim();
+  if (!content) return alert("请填写反馈内容！");
+
+  const newFeedback = { type, content, user: "当前用户" };
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/feedback`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newFeedback)
+    });
+    if (res.ok) {
+      alert("✅ 感谢您的反馈！已成功提交。");
+      if(document.getElementById('fb-content')) document.getElementById('fb-content').value = "";
+      loadFeedbackList();
+    }
+  } catch (err) { alert("提交失败，请检查网络。"); }
 };
 
 async function loadFeedbackList() {
   const container = document.getElementById('feedback-list');
   if (!container) return;
-  container.innerHTML = "<p style='color: var(--text-muted);'>暂无反馈记录。</p>";
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/feedback`);
+    const feedbacks = await res.json();
+
+    container.innerHTML = feedbacks.length === 0 ? "<p style='color: var(--text-muted);'>暂无反馈记录。</p>" : "";
+
+    feedbacks.forEach(fb => {
+      let icon = "📝"; let bgColor = "#e2e8f0";
+      if (fb.type === 'Bug') { icon = "🐞"; bgColor = "var(--danger-bg)"; }
+      if (fb.type === 'Feature') { icon = "💡"; bgColor = "var(--warning-bg)"; }
+      if (fb.type === 'Experience') { icon = "✨"; bgColor = "var(--primary-light)"; }
+
+      const currentStatus = fb.status || "待处理";
+      const isResolved = currentStatus === "已解决";
+      
+      const statusBadge = isResolved 
+        ? `<span style="background: var(--success-bg); color: var(--success); padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">✅ 已解决</span>`
+        : `<span style="background: var(--warning-bg); color: var(--warning); padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">⏳ 待处理</span>`;
+
+      const actionBtn = isResolved 
+        ? '' 
+        : `<button class="btn btn-secondary" onclick="resolveFeedback('${fb.id}')" style="padding: 4px 10px; font-size: 12px; margin-top: 12px;">标记已解决</button>`;
+
+      container.innerHTML += `
+        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 8px; align-items: center;">
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <span style="background: ${bgColor}; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">${icon} ${fb.type}</span>
+              ${statusBadge}
+            </div>
+            <span style="font-size: 12px; color: var(--text-muted);">${fb.createdAt}</span>
+          </div>
+          <p style="font-size: 14px; margin: 0 0 8px 0; color: var(--text-main);">${fb.content}</p>
+          ${actionBtn}
+        </div>
+      `;
+    });
+  } catch (err) { console.error("加载反馈列表失败", err); }
 }
+
+window.resolveFeedback = async function(id) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/feedback/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: '已解决' })
+    });
+    
+    if (res.ok) {
+      loadFeedbackList();
+    } else {
+      alert("更新状态失败");
+    }
+  } catch (err) { console.error("请求出错", err); }
+};
 function downloadCSV(csvContent, fileName) {
   const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement("a");

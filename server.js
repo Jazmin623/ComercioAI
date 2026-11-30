@@ -27,6 +27,14 @@ async function initDB() {
         customer_name VARCHAR(100) NOT NULL,
         date VARCHAR(50), channel VARCHAR(50), note TEXT, next_date VARCHAR(50)
       );
+       CREATE TABLE IF NOT EXISTS feedback (
+        id SERIAL PRIMARY KEY,
+        type VARCHAR(50),
+        content TEXT,
+        user_name VARCHAR(100),
+        status VARCHAR(50) DEFAULT '待处理',
+        created_at VARCHAR(50)
+      );
     `);
     console.log("✅ 云端数据库表初始化完成");
   } catch (err) {
@@ -176,7 +184,35 @@ app.post('/api/followups', async (req, res) => {
     res.json({ message: "添加成功" });
   } catch (err) { res.status(500).json({ error: "添加失败" }); }
 });
-app.get('/api/feedback', async (req, res) => { res.json([]); });
+app.get('/api/feedback', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM feedback ORDER BY id DESC');
+    const feedbacks = result.rows.map(f => ({
+      id: f.id.toString(), type: f.type, content: f.content, user: f.user_name, status: f.status, createdAt: f.created_at
+    }));
+    res.json(feedbacks);
+  } catch (err) { res.status(500).json({ error: "读取失败" }); }
+});
+
+app.post('/api/feedback', async (req, res) => {
+  const fb = req.body;
+  const dateStr = new Date().toISOString().slice(0, 10);
+  try {
+    await pool.query(
+      `INSERT INTO feedback (type, content, user_name, status, created_at) 
+       VALUES ($1, $2, $3, $4, $5)`,
+      [fb.type, fb.content, fb.user || '匿名用户', '待处理', dateStr]
+    );
+    res.json({ message: "提交成功" });
+  } catch (err) { console.error("提交反馈失败:", err); res.status(500).json({ error: "提交失败" }); }
+});
+
+app.patch('/api/feedback/:id', async (req, res) => {
+  try {
+    await pool.query('UPDATE feedback SET status = $1 WHERE id = $2', [req.body.status, req.params.id]);
+    res.json({ message: "状态更新成功" });
+  } catch (err) { res.status(500).json({ error: "更新失败" }); }
+});
 if (process.env.NODE_ENV !== 'production') {
   app.listen(3000, () => { console.log("🚀 本地后端已启动: http://localhost:3000"); });
 }
