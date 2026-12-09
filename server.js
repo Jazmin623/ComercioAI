@@ -2,47 +2,45 @@ const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
 const { Pool } = require('pg');
+const { auth } = require("./auth");
+const { fromNodeHeaders, toNodeHandler } = require("better-auth/node");
 
 const app = express();
-app.use(cors());
+app.use(cors({
+  origin: [
+    "http://localhost:8080", 
+    "http://localhost:5500", 
+    "http://127.0.0.1:5500", 
+    "http://localhost:3000"
+  ],
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "Cookie", "Accept", "X-Requested-With"]
+}));
 app.use(express.json());
-const DB_URL = process.env.DATABASE_URL || 'postgresql://neondb_owner:npg_DtrwmGAn85Ey@ep-withered-term-bdahqc1p-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
-const pool = new Pool({ connectionString: DB_URL });
-const API_KEY = process.env.API_KEY || 'sk-你的真实Key填在这里'; 
-async function initDB() {
+app.all("/api/auth/*", toNodeHandler(auth));
+
+async function requireAuth(req, res, next) {
   try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS customers (
-        id SERIAL PRIMARY KEY,
-        name VARCHAR(100) UNIQUE NOT NULL,
-        company VARCHAR(100), country VARCHAR(50), email VARCHAR(100), phone VARCHAR(50), lang VARCHAR(50), notes TEXT, status VARCHAR(50)
-      );
-      CREATE TABLE IF NOT EXISTS inquiries (
-        id VARCHAR(50) PRIMARY KEY,
-        customer_name VARCHAR(100) NOT NULL,
-        product VARCHAR(100), quantity VARCHAR(50), deadline VARCHAR(50), incoterm VARCHAR(50), port VARCHAR(50), finance VARCHAR(100), status VARCHAR(50), created_at VARCHAR(50)
-      );
-      CREATE TABLE IF NOT EXISTS followups (
-        id SERIAL PRIMARY KEY,
-        customer_name VARCHAR(100) NOT NULL,
-        date VARCHAR(50), channel VARCHAR(50), note TEXT, next_date VARCHAR(50)
-      );
-       CREATE TABLE IF NOT EXISTS feedback (
-        id SERIAL PRIMARY KEY,
-        type VARCHAR(50),
-        content TEXT,
-        user_name VARCHAR(100),
-        status VARCHAR(50) DEFAULT '待处理',
-        created_at VARCHAR(50)
-      );
-    `);
-    console.log("✅ 云端数据库表初始化完成");
-  } catch (err) {
-    console.error("❌ 数据库初始化失败，请检查 DB_URL 和密码是否正确！报错信息:", err);
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers)
+    });
+    if (!session) {
+      return res.status(401).json({ error: "未登录，请先登录账号" });
+    }
+    req.userId = session.user.id;
+    next();
+  } catch (error) {
+    console.error("鉴权失败:", error);
+    res.status(500).json({ error: "服务器鉴权错误" });
   }
 }
-initDB();
-app.post('/api/parse-inquiry', async (req, res) => {
+
+const DB_URL = process.env.DATABASE_URL || 'postgresql://neondb_owner:npg_DtrwmGAn85Ey@ep-withered-term-bdahqc1p-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
+const pool = new Pool({ connectionString: DB_URL });
+
+const API_KEY = process.env.API_KEY || 'sk-4fb593fab9364e8fab76c31a0ea4a3b7'; 
+app.post('/api/parse-inquiry', requireAuth, async (req, res) => {
   const inquiryText = req.body.text;
   if (!inquiryText) return res.status(400).json({ error: "没有收到文本" });
   try {
@@ -57,7 +55,8 @@ app.post('/api/parse-inquiry', async (req, res) => {
     res.json(JSON.parse(response.data.choices[0].message.content));
   } catch (error) { res.status(500).json({ error: "AI 解析失败" }); }
 });
-app.post('/api/generate-reply', async (req, res) => {
+
+app.post('/api/generate-reply', requireAuth, async (req, res) => {
   const parsedData = req.body;
   const tone = parsedData.tone || 'formal'; 
   try {
@@ -80,7 +79,8 @@ app.post('/api/generate-reply', async (req, res) => {
     res.json({ reply: response.data.choices[0].message.content });
   } catch (error) { res.status(500).json({ error: "生成回复失败" }); }
 });
-app.post('/api/ai-lookup', async (req, res) => {
+
+app.post('/api/ai-lookup', requireAuth, async (req, res) => {
   const keyword = req.body.keyword;
   if (!keyword) return res.status(400).json({ error: "没有收到查询词" });
   try {
@@ -91,81 +91,90 @@ app.post('/api/ai-lookup', async (req, res) => {
     res.json(JSON.parse(response.data.choices[0].message.content));
   } catch (error) { res.status(500).json({ error: "查词失败" }); }
 });
-app.get('/api/inquiries', async (req, res) => {
+app.get('/api/inquiries', requireAuth, async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM inquiries ORDER BY created_at DESC');
+    const result = await pool.query('SELECT * FROM inquiries WHERE user_id = $1 ORDER BY created_at DESC', [req.userId]);
     const inquiries = result.rows.map(r => ({
       id: r.id, customerName: r.customer_name, product: r.product, quantity: r.quantity,
       deadline: r.deadline, incoterm: r.incoterm, port: r.port, finance: r.finance, status: r.status, createdAt: r.created_at
     }));
     res.json(inquiries);
-  } catch (err) { console.error("读取询盘失败:", err); res.status(500).json({ error: "读取失败" }); }
+  } catch (err) { 
+    console.error("读取 inquiries 失败:", err.message);
+    res.status(500).json({ error: "读取失败" }); 
+  }
 });
 
-app.post('/api/inquiries', async (req, res) => {
+app.post('/api/inquiries', requireAuth, async (req, res) => {
   const data = req.body;
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const newId = `INQ-${dateStr}-${Date.now().toString().slice(-4)}`;
   const createdAt = new Date().toISOString().slice(0, 10);
   
   try {
-    await pool.query(
-      `INSERT INTO inquiries (id, customer_name, product, quantity, deadline, incoterm, port, finance, status, created_at) 
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [newId, data.customerName, data.product, data.quantity, data.deadline, data.incoterm, data.port, data.finance, 'Nuevo', createdAt]
+     await pool.query(
+      `INSERT INTO inquiries (id, customer_name, product, quantity, deadline, incoterm, port, finance, status, created_at, user_id) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [newId, data.customerName, data.product, data.quantity, data.deadline, data.incoterm, data.port, data.finance, 'Nuevo', createdAt, req.userId]
     );
-    await pool.query(
-      `INSERT INTO customers (name) VALUES ($1) ON CONFLICT (name) DO NOTHING`,
-      [data.customerName]
+  await pool.query(
+      `INSERT INTO customers (name, user_id) VALUES ($1, $2)`,
+      [data.customerName, req.userId]
     );
     res.json({ message: "保存成功", inquiry: { ...data, id: newId, createdAt, status: 'Nuevo' } });
-  } catch (err) { console.error("保存询盘失败:", err); res.status(500).json({ error: "保存失败" }); }
+  } catch (err) { 
+    console.error("保存 inquiry 失败:", err.message);
+    res.status(500).json({ error: "保存失败", details: err.message }); 
+  }
 });
 
-app.patch('/api/inquiries/:id', async (req, res) => {
+app.patch('/api/inquiries/:id', requireAuth, async (req, res) => {
   try {
-    await pool.query('UPDATE inquiries SET status = $1 WHERE id = $2', [req.body.status, req.params.id]);
+    await pool.query('UPDATE inquiries SET status = $1 WHERE id = $2 AND user_id = $3', [req.body.status, req.params.id, req.userId]);
     res.json({ message: "更新成功" });
   } catch (err) { res.status(500).json({ error: "更新失败" }); }
 });
 
-app.delete('/api/inquiries/:id', async (req, res) => {
+app.delete('/api/inquiries/:id', requireAuth, async (req, res) => {
   try {
-    await pool.query('DELETE FROM inquiries WHERE id = $1', [req.params.id]);
+    await pool.query('DELETE FROM inquiries WHERE id = $1 AND user_id = $2', [req.params.id, req.userId]);
     res.json({ message: "删除成功" });
   } catch (err) { res.status(500).json({ error: "删除失败" }); }
 });
-app.get('/api/customers', async (req, res) => {
+   app.get('/api/customers', requireAuth, async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM customers ORDER BY id DESC');
+    const result = await pool.query('SELECT * FROM customers WHERE user_id = $1 ORDER BY id DESC', [req.userId]);
     res.json(result.rows);
-  } catch (err) { console.error("读取客户失败:", err); res.status(500).json({ error: "读取失败" }); }
-});
-
-app.post('/api/customers', async (req, res) => {
-  const c = req.body;
-  try {
-    await pool.query(
-      `INSERT INTO customers (name, company, country, email, phone, lang, notes, status) 
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       ON CONFLICT (name) DO UPDATE SET company=$2, country=$3, email=$4, phone=$5, status=$8`,
-      [c.name, c.company, c.country, c.email, c.phone, c.lang, c.notes, c.status]
-    );
-    res.json({ message: "客户保存成功" });
-  } catch (err) { console.error("保存客户失败:", err); res.status(500).json({ error: "保存失败" }); }
-});
-app.delete('/api/customers/:name', async (req, res) => {
-  try {
-    await pool.query('DELETE FROM customers WHERE name = $1', [req.params.name]);
-    res.json({ message: "删除成功" });
   } catch (err) { 
-    console.error("删除客户失败:", err); 
-    res.status(500).json({ error: "删除失败" }); 
+    console.error("读取 customers 失败:", err.message);
+    res.status(500).json({ error: "读取失败" }); 
   }
 });
-app.get('/api/followups', async (req, res) => {
+
+app.post('/api/customers', requireAuth, async (req, res) => {
+  const c = req.body;
   try {
-    const result = await pool.query('SELECT * FROM followups ORDER BY id DESC');
+ await pool.query(
+      `INSERT INTO customers (name, company, country, email, phone, lang, notes, status, user_id) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [c.name, c.company, c.country, c.email, c.phone, c.lang, c.notes, c.status, req.userId]
+    );
+    res.json({ message: "客户保存成功" });
+  } catch (err) { 
+    console.error("插入客户失败:", err.message); 
+    res.status(500).json({ error: "保存失败", details: err.message }); 
+  }
+});
+
+app.delete('/api/customers/:name', requireAuth, async (req, res) => {
+  try {
+    await pool.query('DELETE FROM customers WHERE name = $1 AND user_id = $2', [req.params.name, req.userId]);
+    res.json({ message: "删除成功" });
+  } catch (err) { res.status(500).json({ error: "删除失败" }); }
+});
+   app.get('/api/followups', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM followups WHERE user_id = $1 ORDER BY id DESC', [req.userId]);
     const records = result.rows.map(r => ({
       id: r.id.toString(), customerName: r.customer_name, date: r.date, channel: r.channel, note: r.note, nextDate: r.next_date
     }));
@@ -173,20 +182,21 @@ app.get('/api/followups', async (req, res) => {
   } catch (err) { res.status(500).json({ error: "读取失败" }); }
 });
 
-app.post('/api/followups', async (req, res) => {
+app.post('/api/followups', requireAuth, async (req, res) => {
   const r = req.body;
   try {
     await pool.query(
-      `INSERT INTO followups (customer_name, date, channel, note, next_date) 
-       VALUES ($1, $2, $3, $4, $5)`,
-      [r.customerName, r.date, r.channel, r.note, r.nextDate]
+      `INSERT INTO followups (customer_name, date, channel, note, next_date, user_id) 
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [r.customerName, r.date, r.channel, r.note, r.nextDate, req.userId]
     );
     res.json({ message: "添加成功" });
   } catch (err) { res.status(500).json({ error: "添加失败" }); }
 });
-app.get('/api/feedback', async (req, res) => {
+
+app.get('/api/feedback', requireAuth, async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM feedback ORDER BY id DESC');
+    const result = await pool.query('SELECT * FROM feedback WHERE user_id = $1 ORDER BY id DESC', [req.userId]);
     const feedbacks = result.rows.map(f => ({
       id: f.id.toString(), type: f.type, content: f.content, user: f.user_name, status: f.status, createdAt: f.created_at
     }));
@@ -194,27 +204,186 @@ app.get('/api/feedback', async (req, res) => {
   } catch (err) { res.status(500).json({ error: "读取失败" }); }
 });
 
-app.post('/api/feedback', async (req, res) => {
+app.post('/api/feedback', requireAuth, async (req, res) => {
   const fb = req.body;
   const dateStr = new Date().toISOString().slice(0, 10);
   try {
     await pool.query(
-      `INSERT INTO feedback (type, content, user_name, status, created_at) 
-       VALUES ($1, $2, $3, $4, $5)`,
-      [fb.type, fb.content, fb.user || '匿名用户', '待处理', dateStr]
+      `INSERT INTO feedback (type, content, user_name, status, created_at, user_id) 
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [fb.type, fb.content, fb.user || '匿名用户', '待处理', dateStr, req.userId]
     );
     res.json({ message: "提交成功" });
-  } catch (err) { console.error("提交反馈失败:", err); res.status(500).json({ error: "提交失败" }); }
+  } catch (err) { res.status(500).json({ error: "提交失败" }); }
 });
 
-app.patch('/api/feedback/:id', async (req, res) => {
+app.patch('/api/feedback/:id', requireAuth, async (req, res) => {
   try {
-    await pool.query('UPDATE feedback SET status = $1 WHERE id = $2', [req.body.status, req.params.id]);
+    await pool.query('UPDATE feedback SET status = $1 WHERE id = $2 AND user_id = $3', [req.body.status, req.params.id, req.userId]);
     res.json({ message: "状态更新成功" });
   } catch (err) { res.status(500).json({ error: "更新失败" }); }
 });
+app.delete('/api/inquiries/:id', requireAuth, async (req, res) => {
+  try {
+    await pool.query('DELETE FROM inquiries WHERE id = $1 AND user_id = $2', [req.params.id, req.userId]);
+    res.json({ message: "删除成功" });
+  } catch (err) { res.status(500).json({ error: "删除失败" }); }
+});
+
+app.get('/api/customers', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM customers WHERE user_id = $1 ORDER BY id DESC', [req.userId]);
+    res.json(result.rows);
+  } catch (err) { res.status(500).json({ error: "读取失败" }); }
+});
+
+app.post('/api/customers', requireAuth, async (req, res) => {
+  const c = req.body;
+  try {
+    await pool.query(
+      `INSERT INTO customers (name, company, country, email, phone, lang, notes, status, user_id) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (name) DO UPDATE SET company=$2, country=$3, email=$4, phone=$5, status=$8`,
+      [c.name, c.company, c.country, c.email, c.phone, c.lang, c.notes, c.status, req.userId]
+    );
+    res.json({ message: "客户保存成功" });
+  } catch (err) { res.status(500).json({ error: "保存失败" }); }
+});
+
+app.delete('/api/customers/:name', requireAuth, async (req, res) => {
+  try {
+    await pool.query('DELETE FROM customers WHERE name = $1 AND user_id = $2', [req.params.name, req.userId]);
+    res.json({ message: "删除成功" });
+  } catch (err) { res.status(500).json({ error: "删除失败" }); }
+});
+
+app.get('/api/followups', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM followups WHERE user_id = $1 ORDER BY id DESC', [req.userId]);
+    const records = result.rows.map(r => ({
+      id: r.id.toString(), customerName: r.customer_name, date: r.date, channel: r.channel, note: r.note, nextDate: r.next_date
+    }));
+    res.json(records);
+  } catch (err) { res.status(500).json({ error: "读取失败" }); }
+});
+
+app.post('/api/followups', requireAuth, async (req, res) => {
+  const r = req.body;
+  try {
+    await pool.query(
+      `INSERT INTO followups (customer_name, date, channel, note, next_date, user_id) 
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [r.customerName, r.date, r.channel, r.note, r.nextDate, req.userId]
+    );
+    res.json({ message: "添加成功" });
+  } catch (err) { res.status(500).json({ error: "添加失败" }); }
+});
+
+app.get('/api/feedback', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM feedback WHERE user_id = $1 ORDER BY id DESC', [req.userId]);
+    const feedbacks = result.rows.map(f => ({
+      id: f.id.toString(), type: f.type, content: f.content, user: f.user_name, status: f.status, createdAt: f.created_at
+    }));
+    res.json(feedbacks);
+  } catch (err) { res.status(500).json({ error: "读取失败" }); }
+});
+
+app.post('/api/feedback', requireAuth, async (req, res) => {
+  const fb = req.body;
+  const dateStr = new Date().toISOString().slice(0, 10);
+  try {
+    await pool.query(
+      `INSERT INTO feedback (type, content, user_name, status, created_at, user_id) 
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [fb.type, fb.content, fb.user || '匿名用户', '待处理', dateStr, req.userId]
+    );
+    res.json({ message: "提交成功" });
+  } catch (err) { res.status(500).json({ error: "提交失败" }); }
+});
+
+app.patch('/api/feedback/:id', requireAuth, async (req, res) => {
+  try {
+    await pool.query('UPDATE feedback SET status = $1 WHERE id = $2 AND user_id = $3', [req.body.status, req.params.id, req.userId]);
+    res.json({ message: "状态更新成功" });
+  } catch (err) { res.status(500).json({ error: "更新失败" }); }
+});
+app.get('/api/conversations', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT * FROM conversations WHERE user_id = $1 ORDER BY updated_at DESC', 
+      [req.userId]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error("获取会话列表失败:", err.message);
+    res.status(500).json({ error: "获取失败", details: err.message });
+  }
+});
+app.post('/api/conversations', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'INSERT INTO conversations (user_id, title) VALUES ($1, $2) RETURNING *',
+      [req.userId, req.body.title || '新对话']
+    );
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error("创建会话失败:", err.message);
+    res.status(500).json({ error: "创建失败", details: err.message });
+  }
+});
+app.get('/api/conversations/:id/messages', requireAuth, async (req, res) => {
+  try {
+    const convCheck = await pool.query('SELECT * FROM conversations WHERE id = $1 AND user_id = $2', [req.params.id, req.userId]);
+    if (convCheck.rows.length === 0) return res.status(403).json({ error: "无权访问此会话" });
+
+    const result = await pool.query(
+      'SELECT * FROM messages WHERE conversation_id = $1 ORDER BY created_at ASC', 
+      [req.params.id]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error("获取消息失败:", err.message);
+    res.status(500).json({ error: "获取失败", details: err.message });
+  }
+});
+  app.post('/api/conversations/:id/messages', requireAuth, async (req, res) => {
+  try {
+    const { role, content } = req.body;
+    const result = await pool.query(
+      'INSERT INTO messages (conversation_id, user_id, role, content) VALUES ($1, $2, $3, $4) RETURNING *',
+      [req.params.id, req.userId, role, content]
+    );
+      await pool.query('UPDATE conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = $1', [req.params.id]);
+    
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error("保存消息失败:", err.message);
+    res.status(500).json({ error: "保存失败", details: err.message });
+  }
+});
 if (process.env.NODE_ENV !== 'production') {
+ app.post('/api/chat', requireAuth, async (req, res) => {
+  const userMessage = req.body.message;
+  if (!userMessage) return res.status(400).json({ error: "消息不能为空" });
+
+  try {
+     const response = await axios.post('https://api.deepseek.com/chat/completions', {
+      model: "deepseek-chat",
+      messages: [
+        { role: "system", content: "你是 ComercioAI 助手，精通西班牙语、国际贸易、外贸流程。请用专业、热情的口吻回答用户的问题，如果需要使用西班牙语，请附上中文翻译。" },
+        { role: "user", content: userMessage }
+      ],
+      temperature: 0.7
+    }, { headers: { 'Authorization': `Bearer ${API_KEY}`, 'Content-Type': 'application/json' } });
+
+    res.json({ reply: response.data.choices[0].message.content });
+  } catch (error) {
+    console.error("AI 对话失败:", error.message);
+    res.status(500).json({ error: "AI 响应失败" });
+  }
+});
+
   app.listen(3000, () => { console.log("🚀 本地后端已启动: http://localhost:3000"); });
 }
-
 module.exports = app;

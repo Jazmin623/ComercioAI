@@ -1,25 +1,203 @@
-const API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') 
-  ? 'http://localhost:3000' 
-  : ''; 
+const API_BASE_URL = 'http://localhost:3000'; 
+
 
 console.log("=== ComercioAI 云数据库版加载成功 ===");
 
 let currentLang = 'zh'; 
 const i18nDict = {
-  zh: { dashboard: '工作台', parse: '询盘解析', reply: '商务回信', inquiry: '询盘管理', clients: '客户管理', terms: '术语知识库', analytics: '数据与反馈', userCenter: '用户中心', breadcrumbWorkspace: '工作区', pageDashboard: '工作台', subDashboard: 'Gestiona tus consultas comerciales', pageParse: '询盘解析', subParse: 'Análisis de consultas · Extrae información comercial con IA', pageTerms: '术语知识库', subTerms: '外贸 / 财税 / 物流 专业词汇查询', searchPlaceholder: '搜索西语或中文术语...', tagAll: '全部', tagTrade: '外贸', tagTax: '财税', tagLogistics: '物流', statWeek: '本周处理询盘', statPending: '待回复', statReplied: '已回复', titleFollowup: '今日跟进 (Follow-ups)', titleActivity: '最近客户活动', followup1: '3天前 · 询问 500 箱报价', followup2: '1周前 · 催促交货期', btnFollow: '去跟进', activity1: '查阅了报价单', activity2: '发送了新的询盘邮件', time10m: '10分钟前', time2h: '2小时前' },
-  es: { dashboard: 'Panel', parse: 'Análisis de consultas', reply: 'Respuestas comerciales', inquiry: 'Gestión de consultas', clients: 'Clientes', terms: 'Glosario', analytics: 'Datos y comentarios', userCenter: 'Mi cuenta', breadcrumbWorkspace: 'Espacio de trabajo', pageDashboard: 'Panel de control', subDashboard: 'Gestiona tus consultas comerciales', pageParse: 'Análisis de consultas', subParse: 'Análisis de consultas · Extrae información comercial con IA', pageTerms: 'Glosario comercial', subTerms: 'Búsqueda de términos de comercio, fiscalidad y logística', searchPlaceholder: 'Buscar términos en español o chino...', tagAll: 'Todo', tagTrade: 'Comercio', tagTax: 'Fiscalidad', tagLogistics: 'Logística', statWeek: 'Consultas esta semana', statPending: 'Pendientes', statReplied: 'Respondidas', titleFollowup: 'Seguimiento de hoy', titleActivity: 'Actividad reciente', followup1: 'Hace 3 días · Solicitó cotización de 500 cajas', followup2: 'Hace 1 semana · Urgió fecha de entrega', btnFollow: 'Hacer seguimiento', activity1: 'revisó la cotización', activity2: 'envió una nueva consulta', time10m: 'Hace 10 min', time2h: 'Hace 2 horas' }
+   zh: {
+    navWorkspace: '工作区',
+    navManagement: '系统管理',
+    dashboard: '工作台',
+    aiChat: 'AI 助手',
+    parse: '询盘解析',
+    reply: '商务回信',
+    inquiry: '询盘管理',
+    clients: '客户管理',
+    terms: '术语知识库',
+    analytics: '数据与反馈',
+    breadcrumbWorkspace: '工作区',
+    login: '登录 / 注册',
+    currentAccount: '当前登录账号',
+    userCenter: '个人中心',
+    logout: '退出登录',
+    pageDashboard: '工作台',
+    subDashboard: '管理您的商业询盘与客户',
+    statWeek: '本周处理询盘',
+    statPending: '待回复',
+    statReplied: '已回复',
+    titleFollowup: '今日跟进',
+    titleActivity: '最近客户活动',
+    newChat: '新建对话',
+    chatHistory: '历史对话',
+    chatWelcomeTitle: '你好！今天有什么外贸业务需要我协助？',
+    chatWelcomeDesc: '你可以问我：帮我写一封西班牙语报价邮件，或者解释一下 DAP 与 DDP 的区别。',
+    chatPlaceholder: '输入你的问题...',
+    pageParse: '询盘解析',
+    subParse: 'AI 智能提取西语询盘关键信息',
+    pageReply: '商务回信',
+    subReply: '商务邮件撰写与编辑',
+    pageInquiry: '询盘管理',
+    subInquiry: '询盘机会的管理与分配',
+    pageClients: '客户管理',
+    subClients: '客户档案管理与跟进',
+    pageTerms: '术语知识库',
+
+    pageAnalytics: '数据与反馈',
+    subAnalytics: '数据分析与用户反馈',
+    pageUserCenter: '个人中心',
+    subUserCenter: '管理您的个人资料与账号安全'
+  },
+  es: {
+   navWorkspace: 'ESPACIO DE TRABAJO',
+    navManagement: 'ADMINISTRACIÓN',
+    dashboard: 'Panel',
+    aiChat: 'Asistente IA',
+    parse: 'Análisis de consultas',
+    reply: 'Respuestas comerciales',
+    inquiry: 'Gestión de consultas',
+    clients: 'Clientes',
+    terms: 'Glosario',
+    analytics: 'Datos y comentarios',
+     breadcrumbWorkspace: 'Espacio de trabajo',
+    login: 'Iniciar sesión / Registrarse',
+    currentAccount: 'Cuenta actual',
+    userCenter: 'Mi cuenta',
+    logout: 'Cerrar sesión',
+     pageDashboard: 'Panel de control',
+    subDashboard: 'Gestiona tus consultas comerciales',
+    statWeek: 'Consultas esta semana',
+    statPending: 'Pendientes',
+    statReplied: 'Respondidas',
+    titleFollowup: 'Seguimiento de hoy',
+    titleActivity: 'Actividad reciente',
+    newChat: 'Nuevo chat',
+    chatHistory: 'Historial de chat',
+    chatWelcomeTitle: '¡Hola! ¿En qué puedo ayudarte hoy con tu negocio de comercio exterior?',
+    chatWelcomeDesc: 'Puedes preguntarme: escribe un correo de cotización en español, o explícame la diferencia entre DAP y DDP.',
+    chatPlaceholder: 'Escribe tu pregunta...',
+    pageParse: 'Análisis de consultas',
+    subParse: 'Extrae información clave con IA',
+    pageReply: 'Respuestas comerciales',
+    subReply: 'Redacción y edición de correos',
+    pageInquiry: 'Gestión de consultas',
+    subInquiry: 'Administración de oportunidades',
+    pageClients: 'Gestión de clientes',
+    subClients: 'Perfiles y seguimiento',
+    pageTerms: 'Glosario comercial',
+     subTerms: 'Búsqueda de términos de comercio, fiscalidad y logística', 
+    pageAnalytics: 'Datos y comentarios',
+    subAnalytics: 'Análisis y retroalimentación',
+    pageUserCenter: 'Mi cuenta',
+    subUserCenter: 'Gestiona tu perfil y seguridad' 
+  }
+};
+          
+window.openAuthModal = function() {
+  const authModal = document.getElementById('auth-modal');
+  if (authModal) authModal.style.display = 'flex';
+};
+async function checkAuthStatus() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/get-session`, { credentials: 'include' });
+    const session = await res.json();
+    
+    const loginBtn = document.getElementById('loginBtn');
+    const userProfileMenu = document.getElementById('userProfileMenu');
+
+    if (session && session.user) {
+     if(loginBtn) loginBtn.style.display = 'none';
+      if(userProfileMenu) {
+        userProfileMenu.style.display = 'inline-block';
+        document.getElementById('userEmailDisplay').innerText = session.user.email;
+        document.getElementById('dropdownEmail').innerText = session.user.email;
+       if (document.getElementById('profile-email')) {
+          document.getElementById('profile-email').innerText = session.user.email;
+          document.getElementById('profile-name').innerText = session.user.name || '用户';
+        }
+      }
+      loadDashboard();
+    } else {
+    if(loginBtn) loginBtn.style.display = 'inline-block';
+      if(userProfileMenu) userProfileMenu.style.display = 'none';
+    }
+  } catch (error) {
+    console.error("检查登录状态失败:", error);
+  }
+}       
+
+window.handleLogout = async function() {
+  try {
+    await fetch(`${API_BASE_URL}/api/auth/sign-out`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+    window.location.reload();
+     } catch (error) {
+    console.error('退出失败', error);
+  }
 };
 
+window.handleLogin = async function() {
+  const email = document.getElementById('auth-email')?.value;
+  const password = document.getElementById('auth-password')?.value;
+  if(!email || !password) return alert('请输入邮箱和密码');
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/sign-in/email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ email, password })
+    });
+    if (res.ok) {
+   window.location.reload();
+    } else {
+      const err = await res.json();
+      alert('登录失败: ' + (err.message || '请检查账号密码'));
+    }
+  } catch (error) {
+    alert('网络错误');
+  }
+};
+
+window.handleRegister = async function() {
+  const email = document.getElementById('auth-email')?.value;
+  const password = document.getElementById('auth-password')?.value;
+  if(!email || !password) return alert('请输入邮箱和密码');
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/sign-up/email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ email, password, name: email.split('@')[0] })
+    });
+    if (res.ok) {
+   window.location.reload();
+    } else {
+      const err = await res.json();
+      alert('注册失败: ' + (err.message || '该邮箱可能已注册'));
+    }
+  } catch (error) {
+    alert('网络错误');
+  }
+};
+    
 function applyLanguage(lang) {
-  document.querySelectorAll('[data-i18n]').forEach(el => {
+ document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
     if (i18nDict[lang][key]) el.innerText = i18nDict[lang][key];
   });
-  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+ document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     const key = el.getAttribute('data-i18n-placeholder');
     if (i18nDict[lang][key]) el.setAttribute('placeholder', i18nDict[lang][key]);
   });
-}
+const toggleBtn = document.getElementById('languageToggle');
+  if (toggleBtn) {
+    toggleBtn.innerText = lang === 'zh' ? '中文 / ES' : 'ES / 中文';
+  }
+}    
 
 document.getElementById('languageToggle')?.addEventListener('click', function() {
   currentLang = currentLang === 'zh' ? 'es' : 'zh';
@@ -43,11 +221,19 @@ document.querySelectorAll('.nav-item').forEach(item => {
     } catch(e) { console.error("导航切换出错:", e); }
   });
 });
-async function loadDashboard() {
+       async function loadDashboard() {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/inquiries`);
+    const res = await fetch(`${API_BASE_URL}/api/inquiries`, { credentials: 'include' });
+      if (res.status === 401) {
+       document.getElementById('dash-total-inq').innerText = 0;
+       document.getElementById('dash-pending').innerText = 0;
+       document.getElementById('dash-replied').innerText = 0;
+       return;
+    }
+
     const inquiries = await res.json();
-    
+    if (!Array.isArray(inquiries)) return; // 防崩判断
+
     let total = inquiries.length;
     let pending = 0;
     let replied = 0;
@@ -60,16 +246,15 @@ async function loadDashboard() {
     if(document.getElementById('dash-total-inq')) document.getElementById('dash-total-inq').innerText = total;
     if(document.getElementById('dash-pending')) document.getElementById('dash-pending').innerText = pending;
     if(document.getElementById('dash-replied')) document.getElementById('dash-replied').innerText = replied;
-
-    const followupRes = await fetch(`${API_BASE_URL}/api/followups`);
+const followupRes = await fetch(`${API_BASE_URL}/api/followups`, { credentials: 'include' });
     const followups = await followupRes.json();
     const followupContainer = document.getElementById('dash-followup-list');
-    if (followupContainer) {
+    if (followupContainer && Array.isArray(followups)) {
       followupContainer.innerHTML = "";
       const recentFollowups = followups.slice(0, 3); 
       
       if (recentFollowups.length === 0) {
-        followupContainer.innerHTML = "<p style='color: var(--text-muted);'>暂无跟进任务。</p>";
+        followupContainer.innerHTML = "<p style='color: var(--text-muted); padding: 16px;'>暂无跟进任务。</p>";
       } else {
         recentFollowups.forEach(f => {
           followupContainer.innerHTML += `
@@ -84,14 +269,13 @@ async function loadDashboard() {
         });
       }
     }
-
-    const activityContainer = document.getElementById('dash-activity-list');
+  const activityContainer = document.getElementById('dash-activity-list');
     if (activityContainer) {
       activityContainer.innerHTML = "";
       const recentInquiries = inquiries.slice(0, 3);
       
       if (recentInquiries.length === 0) {
-         activityContainer.innerHTML = "<p style='color: var(--text-muted);'>暂无活动。</p>";
+         activityContainer.innerHTML = "<p style='color: var(--text-muted); padding: 16px;'>暂无活动。</p>";
       } else {
         recentInquiries.forEach((inq, idx) => {
           const color = idx === 0 ? "var(--primary)" : "var(--success)";
@@ -121,8 +305,7 @@ document.body.addEventListener('click', (e) => {
   }
 });
 
-loadDashboard();
-const parseBtn = document.getElementById('parseBtn');
+    const parseBtn = document.getElementById('parseBtn');
 const confirmBtn = document.getElementById('confirmBtn');
 const fields = {
   product: document.getElementById('field-product'),
@@ -162,9 +345,15 @@ parseBtn?.addEventListener('click', async () => {
 
   try {
     const response = await fetch(`${API_BASE_URL}/api/parse-inquiry`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
       body: JSON.stringify({ text: text })
     });
+    
+    if (response.status === 401) {
+       alert("登录状态已失效，请重新登录！");
+       return;
+    }
+
     const data = await response.json();
 
     Object.keys(fields).forEach(key => {
@@ -198,7 +387,7 @@ parseBtn?.addEventListener('click', async () => {
   } catch (error) {
     alert("AI 请求失败，请检查后端！");
   } finally {
-    parseBtn.innerText = "✦ AI 解析";
+    parseBtn.innerText = "开始解析";
     parseBtn.disabled = false;
   }
 });
@@ -212,7 +401,8 @@ confirmBtn?.addEventListener('click', async () => {
   confirmBtn.innerText = "正在生成..."; confirmBtn.disabled = true;
   try {
     const replyResponse = await fetch(`${API_BASE_URL}/api/generate-reply`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(finalData)
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify(finalData)
     });
     const replyData = await replyResponse.json();
     if (replyData.reply) {
@@ -221,20 +411,34 @@ confirmBtn?.addEventListener('click', async () => {
        if(document.getElementById('reply-context')) document.getElementById('reply-context').innerHTML = `<p><strong>产品：</strong> ${finalData.product}</p><p><strong>数量：</strong> ${finalData.quantity}</p>`;
        document.querySelector('[data-target="view-reply"]')?.click();
     }
-  } catch (error) { alert("生成失败！"); } finally { confirmBtn.innerText = "确认并生成回信"; confirmBtn.disabled = false; }
+  } catch (error) { alert("生成失败！"); } finally { confirmBtn.innerText = "生成商务回信"; confirmBtn.disabled = false; }
 });
 document.getElementById('regenerateBtn')?.addEventListener('click', async function() {
   const editor = document.getElementById('replyEditor');
   if (!editor || !editor.value) return alert("请先生成草稿！");
-  this.innerText = "🔄 生成中..."; this.disabled = true;
+  
+  this.innerText = "正在生成..."; 
+  this.disabled = true;
+  
   const contextHTML = document.getElementById('reply-context')?.innerHTML || "";
   const getVal = (label) => { const match = contextHTML.match(new RegExp(`<strong>${label}：</strong>([^<]+)`)); return match ? match[1].trim() : "未提及"; };
   const newData = { product: getVal('产品'), quantity: getVal('数量'), tone: document.getElementById('emailTone')?.value || 'formal' };
+  
   try {
-    const res = await fetch(`${API_BASE_URL}/api/generate-reply`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newData) });
+    const res = await fetch(`${API_BASE_URL}/api/generate-reply`, { 
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', 
+      body: JSON.stringify(newData) 
+    });
     const data = await res.json();
-    if(data.reply) { editor.value = data.reply; editor.style.backgroundColor = "#f0fdf4"; setTimeout(() => editor.style.backgroundColor = "#ffffff", 500); }
-  } catch(e) {} finally { this.innerText = "🔄 根据语气重新生成"; this.disabled = false; }
+    if(data.reply) { 
+      editor.value = data.reply; 
+      editor.style.backgroundColor = "#f0fdf4"; 
+      setTimeout(() => editor.style.backgroundColor = "#ffffff", 500); 
+    }
+  } catch(e) {} finally { 
+    this.innerText = "调整语气并重新生成"; 
+    this.disabled = false; 
+  }
 });
 
 document.getElementById('copyReplyBtn')?.addEventListener('click', () => { 
@@ -283,14 +487,15 @@ if (termSearch) {
       if (localData.length > 0 || keyword === '') {
         renderTerms(localData);
       } else {
-        termListContainer.innerHTML = `<p style='color: var(--primary); font-weight: bold;'>🔍 正在呼叫 AI 智能查词，请稍候...</p>`;
+        termListContainer.innerHTML = `<p style='color: var(--primary); font-weight: bold;'>正在检索词库...</p>`;
         try {
           const response = await fetch(`${API_BASE_URL}/api/ai-lookup`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keyword: keyword })
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ keyword: keyword })
           });
           const data = await response.json();
           if(data.es) { renderTerms([data]); } else { termListContainer.innerHTML = `<p style='color: gray;'>没有找到 "${keyword}" 的相关释义。</p>`; }
-        } catch(err) { termListContainer.innerHTML = "<p style='color: red;'>AI 请求失败，请确保终端 node server.js 是开着的。</p>"; }
+        } catch(err) { termListContainer.innerHTML = "<p style='color: red;'>请求失败，请确保后端服务正常。</p>"; }
       }
     }, 800); 
   });
@@ -301,8 +506,13 @@ async function loadInquiries() {
   const tbody = document.getElementById('inquiry-table-body');
   if (!tbody) return;
   try {
-    const response = await fetch(`${API_BASE_URL}/api/inquiries`);
-    allInquiriesData = await response.json();
+    const response = await fetch(`${API_BASE_URL}/api/inquiries`, { credentials: 'include' });
+    if (response.status === 401) return;
+    
+    const data = await response.json();
+    if (!Array.isArray(data)) return; 
+    
+    allInquiriesData = data;
     renderInquiryTable();
   } catch (err) { console.error(err); }
 }
@@ -350,7 +560,7 @@ function renderInquiryTable() {
 window.updateInquiryStatus = async function(id, newStatus) {
   try {
     const res = await fetch(`${API_BASE_URL}/api/inquiries/${id}`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
       body: JSON.stringify({ status: newStatus })
     });
     if (res.ok) {
@@ -367,10 +577,10 @@ document.getElementById('inquiryStatusFilter')?.addEventListener('change', rende
 document.body.addEventListener('click', async (e) => {
   if (e.target.classList.contains('delete-inquiry-btn')) {
     const id = e.target.getAttribute('data-id');
-    if (confirm(`⚠️ 确定要删除询盘 ${id} 吗？`)) {
+    if (confirm(`确定要删除询盘 ${id} 吗？`)) {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/inquiries/${id}`, { method: 'DELETE' });
-        if (res.ok) { alert("✅ 已删除"); loadInquiries(); }
+        const res = await fetch(`${API_BASE_URL}/api/inquiries/${id}`, { method: 'DELETE', credentials: 'include' });
+        if (res.ok) { alert("已删除"); loadInquiries(); }
       } catch (err) { alert("删除失败"); }
     }
   }
@@ -386,20 +596,26 @@ document.getElementById('saveInquiryBtn')?.addEventListener('click', async funct
   this.innerText = "保存中..."; this.disabled = true;
   try {
     const response = await fetch(`${API_BASE_URL}/api/inquiries`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dataToSave)
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify(dataToSave)
     });
-    if (response.ok) { alert(`✅ 保存成功！`); document.querySelector('[data-target="view-inquiry"]')?.click(); }
-  } catch (err) { alert("网络错误"); } finally { this.innerText = "💾 保存至询盘库"; this.disabled = false; }
+    if (response.ok) { alert(`保存成功！`); document.querySelector('[data-target="view-inquiry"]')?.click(); }
+  } catch (err) { alert("网络错误"); } finally { this.innerText = "保存至询盘库"; this.disabled = false; }
 });
 
 async function loadClients() {
   const tbody = document.getElementById('client-table-body');
   if (!tbody) return;
   try {
-    const inqRes = await fetch(`${API_BASE_URL}/api/inquiries`);
+    const inqRes = await fetch(`${API_BASE_URL}/api/inquiries`, { credentials: 'include' });
+    const custRes = await fetch(`${API_BASE_URL}/api/customers`, { credentials: 'include' });
+    
+    if (inqRes.status === 401 || custRes.status === 401) return;
+
     const inquiries = await inqRes.json();
-    const custRes = await fetch(`${API_BASE_URL}/api/customers`);
     let customers = await custRes.json();
+
+    if (!Array.isArray(inquiries) || !Array.isArray(customers)) return;
 
     const clientMap = {};
     inquiries.forEach(inq => {
@@ -429,7 +645,6 @@ async function loadClients() {
     });
   } catch (err) { console.error(err); }
 }
-
 document.body.addEventListener('click', (e) => {
   if (e.target.classList.contains('view-client-btn')) {
     loadClientDetail(e.target.getAttribute('data-client'));
@@ -442,8 +657,11 @@ async function loadClientDetail(clientName) {
   document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('view-client-detail')?.classList.add('active');
   
-  const res = await fetch(`${API_BASE_URL}/api/customers`);
+  const res = await fetch(`${API_BASE_URL}/api/customers`, { credentials: 'include' });
+  if (res.status === 401) return;
   const customers = await res.json();
+  
+  if (!Array.isArray(customers)) return;
   const info = customers.find(c => c.name === clientName) || {};
 
   if(document.getElementById('client-name')) document.getElementById('client-name').innerText = clientName;
@@ -455,12 +673,14 @@ async function loadClientDetail(clientName) {
   if(document.getElementById('client-status')) document.getElementById('client-status').innerText = info.status || '潜在客户';
   if(document.getElementById('client-notes')) document.getElementById('client-notes').innerText = info.notes || '无备注';
 
-  const inqRes = await fetch(`${API_BASE_URL}/api/inquiries`);
+  const inqRes = await fetch(`${API_BASE_URL}/api/inquiries`, { credentials: 'include' });
   const allInquiries = await inqRes.json();
+  if (!Array.isArray(allInquiries)) return;
+
   const clientInquiries = allInquiries.filter(inq => inq.customerName === clientName);
   const listContainer = document.getElementById('client-inquiry-list');
   if(listContainer) {
-    listContainer.innerHTML = clientInquiries.length === 0 ? "<p style='color: var(--text-muted);'>暂无询盘。</p>" : "";
+    listContainer.innerHTML = clientInquiries.length === 0 ? "<p style='color: var(--text-muted); padding: 16px;'>暂无询盘。</p>" : "";
     clientInquiries.forEach(inq => {
       listContainer.innerHTML += `<div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px;"><div style="display: flex; justify-content: space-between; margin-bottom: 8px;"><span style="font-size: 13px; font-weight: 600; color: var(--primary);">${inq.id}</span><span style="font-size: 12px; color: var(--text-muted);">${inq.createdAt}</span></div><h4 style="margin: 0 0 8px 0; font-size: 16px;">${inq.product}</h4></div>`;
     });
@@ -471,11 +691,14 @@ async function loadClientDetail(clientName) {
 async function loadFollowups(clientName) {
   const container = document.getElementById('client-followup-list');
   if (!container) return;
-  const response = await fetch(`${API_BASE_URL}/api/followups`);
+  const response = await fetch(`${API_BASE_URL}/api/followups`, { credentials: 'include' });
+  if (response.status === 401) return;
   const allRecords = await response.json();
+  
+  if (!Array.isArray(allRecords)) return;
   const clientRecords = allRecords.filter(r => r.customerName === clientName);
   
-  container.innerHTML = clientRecords.length === 0 ? "<p style='color: var(--text-muted);'>暂无跟进记录。</p>" : "";
+  container.innerHTML = clientRecords.length === 0 ? "<p style='color: var(--text-muted); padding: 16px;'>暂无跟进记录。</p>" : "";
   clientRecords.forEach(record => {
     container.innerHTML += `<div class="timeline-item"><div class="timeline-dot" style="background: var(--primary);"></div><div class="timeline-content" style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; width: 100%;"><p style="margin-bottom: 8px;"><strong>${record.date} · ${record.channel}</strong></p><p>${record.note}</p></div></div>`;
   });
@@ -498,7 +721,8 @@ window.submitFollowup = async function() {
   
   try {
     const response = await fetch(`${API_BASE_URL}/api/followups`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newRecord)
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify(newRecord)
     });
     if (response.ok) {
       if(document.getElementById('followup-modal')) document.getElementById('followup-modal').style.display = 'none';
@@ -530,26 +754,34 @@ window.submitCustomer = async function() {
   };
 
   try {
+    console.log("准备发送的客户数据:", newCustomer); // 打印发出的数据
     const response = await fetch(`${API_BASE_URL}/api/customers`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newCustomer)
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+      body: JSON.stringify(newCustomer)
     });
+    
     if (response.ok) {
       if(document.getElementById('customer-modal')) document.getElementById('customer-modal').style.display = 'none';
-      alert("✅ 客户保存成功");
+      alert("客户保存成功");
       loadClients(); 
     } else {
-      alert("保存失败，请检查后端终端是否有报错。");
+     const errorData = await response.json();
+      console.error("后端拒绝保存，状态码:", response.status, "错误详情:", errorData);
+      alert(`保存失败 (状态码 ${response.status})，请按 F12 查看控制台详情。`);
     }
-  } catch (err) { alert("网络错误"); }
-};
+  } catch (err) { 
+    console.error("网络请求彻底失败（可能被跨域拦截或后端没启动）:", err); 
+    alert("网络请求失败，请检查 F12 控制台。");
+  }
+};  
 document.body.addEventListener('click', async (e) => {
   if (e.target.classList.contains('delete-client-btn')) {
     const clientName = e.target.getAttribute('data-client');
-    if (confirm(`⚠️ 确定要删除客户 "${clientName}" 吗？`)) {
+    if (confirm(`确定要删除客户 "${clientName}" 吗？`)) {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/customers/${encodeURIComponent(clientName)}`, { method: 'DELETE' });
+        const res = await fetch(`${API_BASE_URL}/api/customers/${encodeURIComponent(clientName)}`, { method: 'DELETE', credentials: 'include' });
         if (res.ok) {
-          alert("✅ 删除成功");
+          alert("删除成功");
           loadClients(); 
         } else {
           alert("删除失败，请检查后端");
@@ -565,10 +797,15 @@ let trendChartInstance = null;
 
 async function loadAnalytics() {
   try {
-    const inqRes = await fetch(`${API_BASE_URL}/api/inquiries`);
+    const inqRes = await fetch(`${API_BASE_URL}/api/inquiries`, { credentials: 'include' });
+    const custRes = await fetch(`${API_BASE_URL}/api/customers`, { credentials: 'include' });
+    
+    if (inqRes.status === 401 || custRes.status === 401) return;
+
     const inquiries = await inqRes.json();
-    const custRes = await fetch(`${API_BASE_URL}/api/customers`);
     const customers = await custRes.json();
+
+    if (!Array.isArray(inquiries) || !Array.isArray(customers)) return;
 
     const totalInq = inquiries.length;
     const totalCust = customers.length;
@@ -640,8 +877,7 @@ function renderTrendChart(inquiries) {
   const sortedMonths = Object.keys(monthCounts).sort();
   const xData = sortedMonths.map(m => m.slice(5) + '月'); 
   const yData = sortedMonths.map(m => monthCounts[m]);
-
-  const option = {
+   const option = {
     tooltip: { trigger: 'axis', backgroundColor: '#fff', textStyle: { color: '#333' }, extraCssText: 'box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 8px;' },
     grid: { left: '3%', right: '4%', bottom: '10%', containLabel: true },
     xAxis: { type: 'category', boundaryGap: false, data: xData.length ? xData : ['暂无'], axisLine: { lineStyle: { color: '#e2e8f0' } }, axisLabel: { color: '#64748b' } },
@@ -669,11 +905,11 @@ window.submitFeedback = async function() {
 
   try {
     const res = await fetch(`${API_BASE_URL}/api/feedback`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
       body: JSON.stringify(newFeedback)
     });
     if (res.ok) {
-      alert("✅ 感谢您的反馈！已成功提交。");
+      alert("感谢您的反馈！已成功提交。");
       if(document.getElementById('fb-content')) document.getElementById('fb-content').value = "";
       loadFeedbackList();
     }
@@ -685,23 +921,21 @@ async function loadFeedbackList() {
   if (!container) return;
 
   try {
-    const res = await fetch(`${API_BASE_URL}/api/feedback`);
+    const res = await fetch(`${API_BASE_URL}/api/feedback`, { credentials: 'include' });
+    if (res.status === 401) return;
+    
     const feedbacks = await res.json();
+    if (!Array.isArray(feedbacks)) return;
 
     container.innerHTML = feedbacks.length === 0 ? "<p style='color: var(--text-muted);'>暂无反馈记录。</p>" : "";
 
     feedbacks.forEach(fb => {
-      let icon = "📝"; let bgColor = "#e2e8f0";
-      if (fb.type === 'Bug') { icon = "🐞"; bgColor = "var(--danger-bg)"; }
-      if (fb.type === 'Feature') { icon = "💡"; bgColor = "var(--warning-bg)"; }
-      if (fb.type === 'Experience') { icon = "✨"; bgColor = "var(--primary-light)"; }
-
       const currentStatus = fb.status || "待处理";
       const isResolved = currentStatus === "已解决";
       
       const statusBadge = isResolved 
-        ? `<span style="background: var(--success-bg); color: var(--success); padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">✅ 已解决</span>`
-        : `<span style="background: var(--warning-bg); color: var(--warning); padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">⏳ 待处理</span>`;
+        ? `<span style="background: var(--success-bg); color: var(--success); padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">已解决</span>`
+        : `<span style="background: var(--warning-bg); color: var(--warning); padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">待处理</span>`;
 
       const actionBtn = isResolved 
         ? '' 
@@ -711,7 +945,7 @@ async function loadFeedbackList() {
         <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 16px;">
           <div style="display: flex; justify-content: space-between; margin-bottom: 8px; align-items: center;">
             <div style="display: flex; gap: 8px; align-items: center;">
-              <span style="background: ${bgColor}; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">${icon} ${fb.type}</span>
+              <span style="background: #e2e8f0; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">${fb.type}</span>
               ${statusBadge}
             </div>
             <span style="font-size: 12px; color: var(--text-muted);">${fb.createdAt}</span>
@@ -727,8 +961,7 @@ async function loadFeedbackList() {
 window.resolveFeedback = async function(id) {
   try {
     const res = await fetch(`${API_BASE_URL}/api/feedback/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
       body: JSON.stringify({ status: '已解决' })
     });
     
@@ -753,8 +986,11 @@ function downloadCSV(csvContent, fileName) {
 
 window.exportInquiriesCSV = async function() {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/inquiries`);
+    const res = await fetch(`${API_BASE_URL}/api/inquiries`, { credentials: 'include' });
+    if (res.status === 401) return;
     const inquiries = await res.json();
+    if (!Array.isArray(inquiries)) return;
+
     const headers = ["询盘编号 / ID", "客户名称 / Cliente", "产品 / Producto", "数量 / Cantidad", "交期 / Plazo", "状态 / Estado", "创建时间 / Fecha"];
     let csvContent = headers.join(",") + "\n";
     
@@ -768,8 +1004,11 @@ window.exportInquiriesCSV = async function() {
 
 window.exportClientsCSV = async function() {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/customers`);
+    const res = await fetch(`${API_BASE_URL}/api/customers`, { credentials: 'include' });
+    if (res.status === 401) return;
     const customers = await res.json();
+    if (!Array.isArray(customers)) return;
+
     const headers = ["客户名称 / Nombre", "公司 / Empresa", "国家 / País", "邮箱 / Correo", "电话 / Teléfono", "状态 / Estado", "备注 / Notas"];
     let csvContent = headers.join(",") + "\n";
     
@@ -784,8 +1023,11 @@ window.exportClientsCSV = async function() {
 window.exportFollowupsCSV = async function() {
   if (!currentClientName) return alert("请先进入某个客户的档案页。");
   try {
-    const res = await fetch(`${API_BASE_URL}/api/followups`);
+    const res = await fetch(`${API_BASE_URL}/api/followups`, { credentials: 'include' });
+    if (res.status === 401) return;
     const allRecords = await res.json();
+    if (!Array.isArray(allRecords)) return;
+
     const records = allRecords.filter(r => r.customerName === currentClientName);
     if (records.length === 0) return alert("该客户暂无跟进记录。");
 
@@ -799,4 +1041,213 @@ window.exportFollowupsCSV = async function() {
     downloadCSV(csvContent, `跟进记录_${currentClientName}_${new Date().toISOString().slice(0,10)}.csv`);
   } catch (err) { alert("导出失败，请检查网络。"); }
 };
+checkAuthStatus();
+let currentConversationId = null;
+async function loadConversationList() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/conversations`, { credentials: 'include' });
+    if (res.status === 401) return;
+  const conversations = await res.json();
+    
+    const container = document.getElementById('chat-history-list');
+    if (!container) return;
+    container.innerHTML = '';
+
+    if (conversations.length === 0) {
+      container.innerHTML = '<div style="font-size: 13px; color: var(--text-muted); padding: 8px;">暂无历史对话</div>';
+      return;
+    }
+
+    conversations.forEach(conv => {
+      const div = document.createElement('div');
+      div.className = `chat-history-item ${currentConversationId === conv.id ? 'active' : ''}`;
+      div.innerHTML = `<i data-lucide="message-circle" style="width: 14px; height: 14px; margin-right: 6px; vertical-align: text-bottom;"></i> ${conv.title}`;
+      div.onclick = () => loadMessages(conv.id, div);
+      container.appendChild(div);
+    });
+    lucide.createIcons();
+
+  } catch (err) { console.error("加载会话列表失败", err); }
+}
+  window.startNewChat = async function() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/conversations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ title: '新对话' })
+    });
+    const newConv = await res.json();
+    currentConversationId = newConv.id;
+      document.getElementById('chat-messages-container').innerHTML = `
+      <div class="chat-welcome">
+        <h2>你好！今天有什么外贸业务需要我协助？</h2>
+        <p style="color: var(--text-muted); margin-top: 8px;">你可以问我：帮我写一封西班牙语报价邮件，或者解释一下 DAP 与 DDP 的区别。</p>
+      </div>
+    `;
+    loadConversationList(); 
+    } catch (err) { alert("创建新对话失败"); }
+};
+  async function loadMessages(conversationId, element) {
+  currentConversationId = conversationId;
+   document.querySelectorAll('.chat-history-item').forEach(el => el.classList.remove('active'));
+  if (element) element.classList.add('active');
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/conversations/${conversationId}/messages`, { credentials: 'include' });
+    const messages = await res.json();
+    
+    const container = document.getElementById('chat-messages-container');
+    container.innerHTML = ''; 
+
+    if (messages.length === 0) {
+       container.innerHTML = `<div class="chat-welcome"><h2>开始新的对话</h2></div>`;
+       return;
+    }
+
+    messages.forEach(msg => {
+      appendMessageBubble(msg.role, msg.content);
+    });
+    scrollToBottom();
+  } catch (err) { console.error("加载消息失败", err); }
+}
+function appendMessageBubble(role, content) {
+  const container = document.getElementById('chat-messages-container');
+    if (container.querySelector('.chat-welcome')) container.innerHTML = '';
+
+  const bubble = document.createElement('div');
+  bubble.className = `chat-bubble ${role}`;
+   bubble.innerText = content; 
+  container.appendChild(bubble);
+  scrollToBottom();
+}
+
+function scrollToBottom() {
+  const container = document.getElementById('chat-messages-container');
+  container.scrollTop = container.scrollHeight;
+}
+window.handleChatKeydown = function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendChatMessage();
+  }
+};
+window.sendChatMessage = async function() {
+  const inputEl = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('chat-send-btn');
+  const content = inputEl.value.trim();
+
+  if (!content) return;
+  if (!currentConversationId) {
+  await startNewChat(); 
+  }
+    appendMessageBubble('user', content);
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+  sendBtn.disabled = true;
+
+  try {
+     await fetch(`${API_BASE_URL}/api/conversations/${currentConversationId}/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ role: 'user', content: content })
+    });
+        const container = document.getElementById('chat-messages-container');
+    const loadingBubble = document.createElement('div');
+    loadingBubble.className = 'chat-bubble assistant';
+    loadingBubble.innerHTML = '<span style="color: var(--text-muted);">对方正在输入...</span>';
+    container.appendChild(loadingBubble);
+    scrollToBottom();
+   const res = await fetch(`${API_BASE_URL}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ message: content })
+    });
+
+    if (!res.ok) throw new Error("后端请求失败");
+    const data = await res.json();
+     container.removeChild(loadingBubble);
+     appendMessageBubble('assistant', data.reply);
+    await fetch(`${API_BASE_URL}/api/conversations/${currentConversationId}/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ role: 'assistant', content: data.reply })
+    });
+
+  } catch (err) {
+    alert("回复失败，请检查后端是否正常");
+    console.error(err);
+  } finally {
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+};
+  document.getElementById('chat-input')?.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = (this.scrollHeight) + 'px';
+});
 if (typeof lucide !== 'undefined') lucide.createIcons();
+window.toggleUserMenu = function() {
+  const dropdown = document.getElementById('userDropdown');
+  if (dropdown.style.display === 'none') {
+    dropdown.style.display = 'block';
+  } else {
+    dropdown.style.display = 'none';
+  }
+};
+document.addEventListener('click', function(event) {
+  const menu = document.getElementById('userProfileMenu');
+  const dropdown = document.getElementById('userDropdown');
+  if (menu && !menu.contains(event.target)) {
+    dropdown.style.display = 'none';
+  }
+});
+window.handleChangePassword = async function() {
+  const currentPassword = document.getElementById('current-password').value;
+  const newPassword = document.getElementById('new-password').value;
+
+  if (!currentPassword || !newPassword) {
+    alert("请填写当前密码和新密码！");
+    return;
+  }
+  if (newPassword.length < 8) {
+    alert("新密码长度不能少于 8 位！");
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/change-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        currentPassword: currentPassword,
+        newPassword: newPassword
+      })
+    });
+
+    if (res.ok) {
+      alert("密码修改成功！请妥善保管。");
+      document.getElementById('current-password').value = '';
+      document.getElementById('new-password').value = '';
+    } else {
+      const err = await res.json();
+      alert("修改失败: " + (err.message || "请检查当前密码是否正确"));
+    }
+  } catch (error) {
+    alert("网络错误，请稍后再试。");
+  }
+};
+document.getElementById('btn-go-profile')?.addEventListener('click', () => {
+    document.getElementById('userDropdown').style.display = 'none';
+    document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); 
+      
+  const targetPanel = document.getElementById('view-user-center');
+  if (targetPanel) targetPanel.classList.add('active');
+   const titleEl = document.getElementById('current-page-title');
+  if (titleEl) titleEl.innerText = '个人中心';
+});
