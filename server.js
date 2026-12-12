@@ -6,6 +6,7 @@ const { auth } = require("./auth");
 const { fromNodeHeaders, toNodeHandler } = require("better-auth/node");
 
 const app = express();
+app.set('trust proxy', 1); 
 app.use(cors({
   origin: [
      "http://localhost:8080", 
