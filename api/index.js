@@ -6,14 +6,14 @@ const { auth } = require("../auth");
 const { fromNodeHeaders, toNodeHandler } = require("better-auth/node");
 
 const app = express();
-app.set('trust proxy', 1); 
+app.set('trust proxy', 1);
 app.use(cors({
   origin: [
-     "http://localhost:8080", 
+    "http://localhost:8080", 
     "http://localhost:5500", 
     "http://127.0.0.1:5500", 
     "https://comercio-ai.vercel.app"
-   ], 
+  ], 
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "Cookie", "Accept", "X-Requested-With"]
@@ -21,6 +21,7 @@ app.use(cors({
 
 app.use(express.json());
 app.all("/api/auth/*", toNodeHandler(auth));
+
 async function requireAuth(req, res, next) {
   try {
     const session = await auth.api.getSession({
@@ -36,14 +37,16 @@ async function requireAuth(req, res, next) {
     res.status(500).json({ error: "服务器鉴权错误" });
   }
 }
-     const DB_URL = process.env.DATABASE_URL; 
+
+const DB_URL = process.env.DATABASE_URL; 
 const API_KEY = process.env.API_KEY; 
 
 const pool = new Pool({ 
   connectionString: DB_URL,
   ssl: { rejectUnauthorized: false }
 });
-  app.post('/api/parse-inquiry', requireAuth, async (req, res) => {
+
+app.post('/api/parse-inquiry', requireAuth, async (req, res) => {
   const inquiryText = req.body.text;
   if (!inquiryText) return res.status(400).json({ error: "没有收到文本" });
   try {
@@ -114,6 +117,7 @@ app.post('/api/chat', requireAuth, async (req, res) => {
     res.status(500).json({ error: "AI 响应失败" });
   }
 });
+
 app.get('/api/inquiries', requireAuth, async (req, res) => {
   try {
     const result = await pool.query('SELECT * FROM inquiries WHERE user_id = $1 ORDER BY created_at DESC', [req.userId]);
@@ -237,7 +241,6 @@ app.patch('/api/feedback/:id', requireAuth, async (req, res) => {
   } catch (err) { res.status(500).json({ error: "更新失败" }); }
 });
 
-// ================= 6. 会话历史接口 =================
 app.get('/api/conversations', requireAuth, async (req, res) => {
   try {
     const result = await pool.query('SELECT * FROM conversations WHERE user_id = $1 ORDER BY updated_at DESC', [req.userId]);
@@ -276,5 +279,4 @@ app.post('/api/conversations/:id/messages', requireAuth, async (req, res) => {
     res.json(result.rows[0]);
   } catch (err) { res.status(500).json({ error: "保存失败" }); }
 });
-if (process.env.NODE_ENV !== 'production') 
 module.exports = app;
