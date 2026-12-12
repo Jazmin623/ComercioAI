@@ -4,12 +4,10 @@
     {
       "src": "api/index.js",
       "use": "@vercel/node",
-      "config": {
-        "runtime": "nodejs22.x"
-      }
+      "config": { "runtime": "nodejs22.x" }
     },
     {
-      "src": "index.html",
+      "src": "public/**",
       "use": "@vercel/static"
     }
   ],
@@ -20,7 +18,7 @@
     },
     {
       "src": "/(.*)",
-      "dest": "index.html"
+      "dest": "/public/index.html"
     }
   ]
 }
