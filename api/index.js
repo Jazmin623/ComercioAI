@@ -2,6 +2,11 @@ import express from 'express';
 import cors from 'cors';
 import axios from 'axios';
 import pg from 'pg';
+import path from 'path';     
+import { fileURLToPath } from 'url';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const { Pool } = pg;
 import { auth } from '../auth.js';
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
@@ -22,6 +27,7 @@ app.use(cors({
 }));
 
 app.use(express.json());
+app.use(express.static(path.join(__dirname, '../')));
 app.all("/api/auth/*", toNodeHandler(auth));
 
 async function requireAuth(req, res, next) {
@@ -279,5 +285,8 @@ app.post('/api/conversations/:id/messages', requireAuth, async (req, res) => {
     await pool.query('UPDATE conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = $1', [req.params.id]);
     res.json(result.rows[0]);
   } catch (err) { res.status(500).json({ error: "保存失败" }); }
+});
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, '../index.html'));
 });
 export default app;
