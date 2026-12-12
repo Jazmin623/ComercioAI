@@ -6,7 +6,475 @@
   <title>ComercioAI - 西语外贸助手</title>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
-<link rel="stylesheet" href="./style.css">
+  
+  <style>
+    :root {
+      --primary: #4169e1;
+      --primary-hover: #3157c7;
+      --primary-light: #edf2ff;
+      --sidebar-bg: #172b4d;
+      --sidebar-text: #c5d0e0;
+      --sidebar-active: #29466f;
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --text-main: #172b4d;
+      --text-muted: #718096;
+      --border: #e5eaf2;
+      --success: #16a36a;
+      --success-bg: #e8f7ef;
+      --warning: #d99020;
+      --warning-bg: #fff5df;
+      --danger: #dc5555;
+      --danger-bg: #fff0f0;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 2px 8px rgba(23, 43, 77, 0.04);
+      --shadow-md: 0 8px 24px rgba(23, 43, 77, 0.07);
+      --sidebar-width: 245px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+    .app-container { display: flex; min-height: 100vh; width: 100%; }
+    .sidebar {
+      width: var(--sidebar-width);
+      min-width: var(--sidebar-width);
+      min-height: 100vh;
+      background: var(--sidebar-bg);
+      color: white;
+      padding: 26px 16px;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      overflow-y: auto;
+      z-index: 100;
+    }
+
+    .logo { display: flex; align-items: center; gap: 12px; padding: 0 10px; margin-bottom: 42px; font-size: 20px; font-weight: 700; }
+    .logo-icon { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.12); border-radius: 10px; font-size: 21px; }
+    .nav-section { padding: 0 12px; margin: 20px 0 10px; color: #8295b1; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
+    .nav-menu { display: flex; flex-direction: column; gap: 5px; }
+
+    .nav-item {
+      width: 100%; display: flex; align-items: center; padding: 12px 14px;
+      background: transparent; border: none; border-radius: 9px;
+      color: var(--sidebar-text); font-family: inherit; font-size: 14px; text-align: left;
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .nav-item:hover { background: rgba(255, 255, 255, 0.08); color: white; }
+    .nav-item.active { background: var(--sidebar-active); color: white; font-weight: 600; box-shadow: inset 3px 0 0 #76a1ff; }
+    .nav-item span { display: flex; align-items: center; gap: 11px; }
+    .main-content { flex: 1; min-width: 0; margin-left: var(--sidebar-width); }
+    .topbar {
+      height: 68px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 36px; background: var(--surface); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .breadcrumb { color: var(--text-muted); font-size: 13px; }
+    .breadcrumb span { color: var(--text-main); font-weight: 600; }
+    .user-actions { display: flex; align-items: center; gap: 22px; color: var(--text-muted); font-size: 13px; }
+    .user-actions span { cursor: pointer; }
+    .user-actions span:hover { color: var(--primary); }
+    .view-container { max-width: 1500px; margin: 0 auto; padding: 36px; }
+    .view-panel { display: none; animation: fadeIn 0.25s ease; }
+    .view-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .page-title { font-size: 26px; font-weight: 700; color: var(--text-main); margin-bottom: 5px; }
+    .page-subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 30px; }
+    .dashboard-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 24px; box-shadow: var(--shadow-sm); transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    .stat-label { display: block; color: var(--text-muted); font-size: 13px; margin-bottom: 12px; }
+    .stat-value { display: block; font-size: 30px; line-height: 1.2; font-weight: 700; color: var(--text-main); }
+    .recent-list { display: flex; flex-direction: column; gap: 12px; }
+    .recent-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 22px; transition: box-shadow 0.2s ease;
+    }
+    .recent-item:hover { box-shadow: var(--shadow-sm); }
+    .recent-item h4 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .recent-item p { color: var(--text-muted); font-size: 13px; }
+    .tag { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .tag-pending { background: var(--warning-bg); color: var(--warning); }
+    .tag-success { background: var(--success-bg); color: var(--success); }
+    .activity-timeline {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 24px; box-shadow: var(--shadow-sm);
+    }
+    .timeline-item { display: flex; gap: 16px; position: relative; padding-bottom: 24px; }
+    .timeline-item:last-child { padding-bottom: 0; }
+    .timeline-item::before {
+      content: ''; position: absolute; left: 6px; top: 20px; bottom: 0; width: 2px; background: var(--border);
+    }
+    .timeline-item:last-child::before { display: none; }
+    .timeline-dot {
+      width: 14px; height: 14px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; z-index: 1;
+      border: 3px solid #ffffff; box-shadow: 0 0 0 1px var(--border);
+    }
+    .timeline-content p { font-size: 14px; color: var(--text-main); margin-bottom: 4px; line-height: 1.5; }
+    .timeline-content p strong { font-weight: 600; margin-right: 4px; }
+    .timeline-content span { font-size: 12px; color: var(--text-muted); }
+    .split-layout { display: flex; gap: 24px; align-items: flex-start; }
+    .split-left { flex: 4; position: sticky; top: 100px; }
+    .split-right { flex: 6; }
+    .split-right #result { grid-template-columns: repeat(2, 1fr); margin-top: 0; }
+    .input-block, .feedback-form, .board {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow-sm);
+    }
+    .field-label { display: block; color: var(--text-main); font-size: 14px; font-weight: 600; margin-bottom: 9px; }
+    input, textarea, button { font-family: inherit; }
+    input, textarea { color: var(--text-main); }
+
+    .inquiry-textarea, .feedback-form input[type="text"], .feedback-form textarea, .term-search {
+      width: 100%; padding: 13px 15px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: #fff; font-size: 14px; line-height: 1.6; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .inquiry-textarea { min-height: 150px; resize: vertical; }
+
+    .inquiry-textarea:focus, .feedback-form input:focus, .feedback-form textarea:focus, .term-search:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(65, 105, 225, 0.12);
+    }
+    .btn-row { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; padding: 10px 22px;
+      border: 1px solid transparent; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+    .btn-secondary { background: #ffffff; border: 1px solid var(--primary); color: var(--primary); }
+    .btn-secondary:hover { background: var(--primary-light); border-color: var(--primary-hover); color: var(--primary-hover); }
+    #result { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-top: 24px; margin-bottom: 24px; }
+    .result-card {
+      min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .result-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .result-card .card-title { font-size: 13px; color: var(--text-muted); font-weight: 600; margin-bottom: 10px; }
+    .result-card .card-body { font-size: 16px; font-weight: 600; color: var(--text-main); overflow-wrap: anywhere; }
+
+    .reply-block { background: var(--primary-light); border: 1px solid #dce6ff; border-top: 4px solid var(--primary); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow-md); min-height: 200px; }
+    .placeholder-text { color: var(--text-muted); font-size: 14px; }
+    .terms-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .term-search { max-width: 360px; }
+    .tag-filter { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tag-chip {
+      padding: 6px 14px; background: white; border: 1px solid var(--border); border-radius: 20px;
+      font-size: 13px; color: var(--text-muted); cursor: pointer; transition: all 0.2s;
+    }
+    .tag-chip:hover { border-color: var(--primary); color: var(--primary); }
+    .tag-chip.active { background: var(--primary-light); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+
+    .term-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .term-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s; }
+    .term-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .term-card .term-es { font-size: 20px; color: var(--primary); margin-bottom: 5px; }
+    .term-card .term-zh { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+    .term-card .term-example { font-size: 13px; color: var(--text-muted); font-style: italic; margin-bottom: 16px; line-height: 1.6; }
+    .term-card .term-tag { display: inline-block; padding: 3px 9px; background: var(--primary-light); color: var(--primary); border-radius: 5px; font-size: 12px; font-weight: 600; }
+    @media (max-width: 1024px) {
+      .dashboard-columns { grid-template-columns: 1fr; }
+      .split-layout { flex-direction: column; }
+      .split-left { width: 100%; position: static; }
+      .split-right { width: 100%; }
+      .split-right #result { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    }
+
+    @media (max-width: 650px) {
+      .app-container { display: block; }
+      .sidebar { position: relative; width: 100%; min-height: auto; padding: 14px; }
+      .main-content { margin-left: 0; }
+      .nav-section { display: none; }
+      .nav-menu { flex-direction: row; overflow-x: auto; }
+      .dashboard-stats { grid-template-columns: 1fr; }
+    }
+
+    .dashboard-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+    .split-left {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+    .split-left .inquiry-textarea {
+      background-color: #f8fafc;
+      border: 1px solid transparent;
+        min-height: 220px;
+      padding: 16px;
+      font-size: 15px;
+      line-height: 1.7;
+      transition: all 0.2s ease;
+    }
+
+    .split-left .inquiry-textarea:focus {
+      background-color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(65, 105, 225, 0.12);
+    }
+    .data-row {
+      display: flex;
+      flex-direction: column;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      transition: all 0.2s ease;
+    }
+    .data-row:hover, 
+    .data-row:focus-within {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(65, 105, 225, 0.08);
+    }
+
+    .data-row label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .editable-field {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+      outline: none;
+      padding: 0;
+    }
+    .editable-field::placeholder {
+      color: #cbd5e1;
+      font-weight: 400;
+      font-style: italic;
+    }
+    .ai-hint-box {
+      margin-top: 32px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .ai-hint-box h4 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text-main);
+    }
+    #confirmBtn:not(:disabled):hover {
+      background: #129b5f !important; /* 悬停时稍微深一点的绿色 */
+      border-color: #129b5f !important;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(22, 163, 106, 0.2);
+    }
+
+    #confirmBtn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    #structured-data {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    #hint-list p {
+      margin-bottom: 8px;
+      padding-left: 16px;
+      position: relative;
+    }
+    #hint-list p::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--danger);
+      font-weight: bold;
+    }
+    .chat-layout {
+      display: flex;
+      height: 100%;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .chat-sidebar {
+      width: 260px;
+      background: #f8fafc;
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .chat-history-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      padding-left: 8px;
+    }
+
+    .chat-history-item {
+      padding: 10px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-main);
+      transition: background 0.2s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-history-item:hover {
+      background: #e2e8f0;
+    }
+
+    .chat-history-item.active {
+      background: #e0e7ff;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .chat-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+    }
+
+    .chat-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .chat-welcome {
+      text-align: center;
+      margin-top: 40px;
+      padding: 0 20px;
+    }
+
+    .chat-welcome h2 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .chat-bubble {
+      max-width: 80%;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: 15px;
+      line-height: 1.6;
+      word-wrap: break-word;
+    }
+
+    .chat-bubble.user {
+      align-self: flex-end;
+      background: #e0e7ff;
+      color: var(--primary);
+      border-bottom-right-radius: 4px;
+    }
+
+    .chat-bubble.assistant {
+      align-self: flex-start;
+      background: #f1f5f9;
+      color: var(--text-main);
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-input-area {
+      padding: 20px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .chat-input-wrapper {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chat-input-wrapper textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      max-height: 120px;
+      min-height: 24px;
+      padding: 8px 0;
+      font-size: 15px;
+      font-family: inherit;
+      line-height: 1.5;
+      background: transparent;
+    }
+
+    .chat-input-wrapper button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-bottom: 2px;
+    }
+
+    .chat-input-wrapper button:hover {
+      background: var(--primary-dark);
+    }
+
+    .chat-input-wrapper button:disabled {
+      background: var(--text-muted);
+      cursor: not-allowed;
+    }
+    
+    .view-panel { display: none !important; }
+    .view-panel.active { display: block !important; }
+    #view-ai-chat.active { display: flex !important; flex-direction: column; }
+  </style>
+</head>
 <body>
   <div class="app-container">
     <aside class="sidebar">
@@ -14,7 +482,7 @@
         <div class="logo-icon"><i data-lucide="globe"></i></div>
         <span>ComercioAI</span>
       </div>
-   <div class="nav-section" data-i18n="navWorkspace">工作区</div>
+      <div class="nav-section" data-i18n="navWorkspace">工作区</div>
       <nav class="nav-menu">
         <button class="nav-item active" data-target="view-dashboard">
           <span><i data-lucide="layout-dashboard"></i> <span data-i18n="dashboard">工作台</span></span>
@@ -38,16 +506,15 @@
           <span><i data-lucide="book-open"></i> <span data-i18n="terms">术语知识库</span></span>
         </button>
       </nav>
-  <div class="nav-section" data-i18n="navManagement">系统管理</div>
+      <div class="nav-section" data-i18n="navManagement">系统管理</div>
       <nav class="nav-menu">
         <button class="nav-item" data-target="view-analytics">
           <span><i data-lucide="bar-chart-2"></i> <span data-i18n="analytics">数据与反馈</span></span>
         </button>
       </nav>
     </aside>
-     <main class="main-content">
-
- <header class="topbar">
+    <main class="main-content">
+      <header class="topbar">
         <div class="breadcrumb">
           <span data-i18n="breadcrumbWorkspace">工作区</span> / <span id="current-page-title" data-i18n="dashboard">工作台</span>
         </div>
@@ -55,7 +522,6 @@
           <button id="languageToggle" class="language-toggle" type="button" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; background: #fff; color: var(--text-main); font-weight: 500;">
             中文 / ES
           </button>
-          
           <button id="loginBtn" class="btn btn-primary" style="padding: 6px 16px; font-size: 14px;" onclick="openAuthModal()" data-i18n="login">登录 / 注册</button>
           
           <div id="userProfileMenu" style="display: none; position: relative;">
@@ -83,7 +549,7 @@
       </header>
 
       <div class="view-container">
-     <section id="view-dashboard" class="view-panel active">
+        <section id="view-dashboard" class="view-panel active">
           <h1 class="page-title" data-i18n="pageDashboard">工作台</h1>
           <p class="page-subtitle" data-i18n="subDashboard">管理您的商业询盘与客户</p>
           <div class="dashboard-stats">
@@ -96,7 +562,8 @@
             <div><h3 style="margin: 0 0 16px 0; font-size: 16px;" data-i18n="titleActivity">最近客户活动</h3><div class="activity-timeline" id="dash-activity-list"></div></div>
           </div>
         </section>
-     <section id="view-ai-chat" class="view-panel" style="padding: 0; height: calc(100vh - 120px); display: flex; flex-direction: column;">
+
+        <section id="view-ai-chat" class="view-panel" style="padding: 0; height: calc(100vh - 120px); display: flex; flex-direction: column;">
           <div class="chat-layout">
             <div class="chat-sidebar">
               <button class="btn btn-primary" style="width: 100%; margin-bottom: 20px;" onclick="startNewChat()">
@@ -126,7 +593,8 @@
             </div>
           </div>
         </section>
-       <section id="view-parse" class="view-panel">
+
+        <section id="view-parse" class="view-panel">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
             <div>
               <h1 class="page-title" data-i18n="pageParse">询盘解析</h1>
@@ -164,7 +632,8 @@
             </div>
           </div>
         </section>
-       <section id="view-reply" class="view-panel">
+
+        <section id="view-reply" class="view-panel">
           <h1 class="page-title" data-i18n="pageReply">商务回信</h1>
           <p class="page-subtitle" data-i18n="subReply">商务邮件撰写与编辑</p> 
           <div class="split-layout">
@@ -190,9 +659,10 @@
             </div>
           </div>
         </section>
-     <section id="view-inquiry" class="view-panel">
+
+        <section id="view-inquiry" class="view-panel">
           <h1 class="page-title" data-i18n="pageInquiry">询盘管理</h1>
-           <p class="page-subtitle" data-i18n="subInquiry">询盘机会的管理与分配</p> 
+          <p class="page-subtitle" data-i18n="subInquiry">询盘机会的管理与分配</p> 
           <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-top: 24px;">
             <table style="width: 100%; border-collapse: collapse; text-align: left;">
               <thead style="background: #f8fafc; border-bottom: 1px solid var(--border); color: var(--text-muted);">
@@ -202,9 +672,10 @@
             </table>
           </div>
         </section>
-       <section id="view-clients" class="view-panel">
+
+        <section id="view-clients" class="view-panel">
           <h1 class="page-title" data-i18n="pageClients">客户管理</h1>
-           <p class="page-subtitle" data-i18n="subClients">客户档案管理与跟进</p>
+          <p class="page-subtitle" data-i18n="subClients">客户档案管理与跟进</p>
           <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-top: 24px;">
             <table style="width: 100%; border-collapse: collapse; text-align: left;">
               <thead style="background: #f8fafc; border-bottom: 1px solid var(--border); color: var(--text-muted);">
@@ -214,7 +685,8 @@
             </table>
           </div>
         </section>
-      <section id="view-client-detail" class="view-panel">
+
+        <section id="view-client-detail" class="view-panel">
           <button class="btn btn-secondary" onclick="document.querySelector('[data-target=view-clients]').click()" style="margin-bottom: 24px;">← 返回</button>
           <div class="split-layout">
             <div class="split-left">
@@ -236,15 +708,17 @@
             </div>
           </div>
         </section>
-   <section id="view-terms" class="view-panel">
+
+        <section id="view-terms" class="view-panel">
           <h1 class="page-title" data-i18n="pageTerms">术语知识库</h1>
           <p class="page-subtitle" data-i18n="subTerms">外贸 / 财税 / 物流 专业词汇查询</p>
           <div style="margin: 24px 0;"><input type="search" id="termSearch" placeholder="搜索西语或中文术语..." style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px;"></div>
           <div id="termList" class="term-list"></div>
         </section>
-    <section id="view-analytics" class="view-panel">
+
+        <section id="view-analytics" class="view-panel">
           <h1 class="page-title" data-i18n="pageAnalytics">数据与反馈</h1>
-            <p class="page-subtitle" data-i18n="subAnalytics">数据分析与用户反馈</p> 
+          <p class="page-subtitle" data-i18n="subAnalytics">数据分析与用户反馈</p> 
           <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px;">
             <div class="stat-card"><span class="stat-label">总询盘数</span><span class="stat-value" id="stat-total-inq">0</span></div>
             <div class="stat-card"><span class="stat-label">客户总数</span><span class="stat-value" id="stat-total-cust">0</span></div>
@@ -256,7 +730,8 @@
             <div class="input-block" style="padding: 24px; background: var(--surface);"><h3>每月询盘趋势</h3><div id="trend-chart" style="height: 300px;"></div></div>
           </div>
         </section>
-   <section id="view-user-center" class="view-panel">
+
+        <section id="view-user-center" class="view-panel">
           <h1 class="page-title" data-i18n="pageUserCenter">个人中心</h1>
           <p class="page-subtitle" data-i18n="subUserCenter">管理您的个人资料与账号安全</p>
 
@@ -294,7 +769,8 @@
       </div>
     </main> 
   </div>          
-   <div id="auth-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+
+  <div id="auth-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
     <div style="background: var(--surface); padding: 32px; border-radius: var(--radius); width: 400px; box-shadow: var(--shadow-md);">
       <h3 style="margin-top: 0; margin-bottom: 24px; font-size: 20px; text-align: center;">欢迎来到 ComercioAI</h3>
       <div style="margin-bottom: 16px;"><label style="font-size: 13px;">邮箱</label><input type="email" id="auth-email" style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px;"></div>
@@ -306,6 +782,7 @@
       </div>
     </div>
   </div>
-<script type="module" src="./app.js"></script>
+
+  <script type="module" src="./app.js"></script>
 </body>
-</html>                            
+</html>
