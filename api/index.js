@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
 const { Pool } = require('pg');
-const { auth } = require("./auth");
+const { auth } = require("../auth");
 const { fromNodeHeaders, toNodeHandler } = require("better-auth/node");
 
 const app = express();
@@ -276,8 +276,5 @@ app.post('/api/conversations/:id/messages', requireAuth, async (req, res) => {
     res.json(result.rows[0]);
   } catch (err) { res.status(500).json({ error: "保存失败" }); }
 });
-if (process.env.NODE_ENV !== 'production') {
-  app.listen(3000, () => { console.log("🚀 本地后端已启动: http://localhost:3000"); });
-}
-
+if (process.env.NODE_ENV !== 'production') 
 module.exports = app;
