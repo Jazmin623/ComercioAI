@@ -1,5 +1,7 @@
-const { betterAuth } = require("better-auth");
-const { Pool } = require("pg");
+import { betterAuth } from "better-auth";
+import pg from 'pg';
+const { Pool } = pg;
+
 const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL || 'postgresql://neondb_owner:npg_DtrwmGAn85Ey@ep-withered-term-bdahqc1p-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require' 
 });
@@ -23,4 +25,4 @@ const auth = betterAuth({
   }
 });    
 
-module.exports = { auth };
+export { auth };

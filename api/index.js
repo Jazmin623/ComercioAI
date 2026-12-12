@@ -1,12 +1,14 @@
-const express = require('express');
-const cors = require('cors');
-const axios = require('axios');
-const { Pool } = require('pg');
-const { auth } = require("../auth");
-const { fromNodeHeaders, toNodeHandler } = require("better-auth/node");
+import express from 'express';
+import cors from 'cors';
+import axios from 'axios';
+import pg from 'pg';
+const { Pool } = pg;
+import { auth } from '../auth.js';
+import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 
 const app = express();
 app.set('trust proxy', 1);
+
 app.use(cors({
   origin: [
     "http://localhost:8080", 
@@ -45,7 +47,6 @@ const pool = new Pool({
   connectionString: DB_URL,
   ssl: { rejectUnauthorized: false }
 });
-
 app.post('/api/parse-inquiry', requireAuth, async (req, res) => {
   const inquiryText = req.body.text;
   if (!inquiryText) return res.status(400).json({ error: "没有收到文本" });
@@ -279,4 +280,4 @@ app.post('/api/conversations/:id/messages', requireAuth, async (req, res) => {
     res.json(result.rows[0]);
   } catch (err) { res.status(500).json({ error: "保存失败" }); }
 });
-module.exports = app;
+export default app;
