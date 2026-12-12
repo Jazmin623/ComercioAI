@@ -8,12 +8,10 @@ const { fromNodeHeaders, toNodeHandler } = require("better-auth/node");
 const app = express();
 app.use(cors({
   origin: [
-    "http://localhost:8080", 
+     "http://localhost:8080", 
     "http://localhost:5500", 
     "http://127.0.0.1:5500", 
-    "https://comercio-p6jz3fudw-jazmin20.vercel.app", 
-   "https://comercio-8g3t9fal6-jazmin20.vercel.app",
-     "https://comercio-ai.vercel.app"
+    "https://comercio-ai.vercel.app"
    ], 
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],

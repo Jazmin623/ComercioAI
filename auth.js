@@ -9,12 +9,12 @@ const auth = betterAuth({
   emailAndPassword: { enabled: true },
    secret: "1234567890abcdef1234567890abcdef", 
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
-  trustedOrigins: [
-     "http://localhost:8080",
+ trustedOrigins: [
+    "http://localhost:8080",
     "http://localhost:5500",
     "http://127.0.0.1:5500",
-    "https://comercio-8g3t9fal6-jazmin20.vercel.app"
-  ],
+    "https://comercio-ai.vercel.app" 
+   ], 
        advanced: {
     useSecureCookies: false,
     crossSubDomainCookies: {
